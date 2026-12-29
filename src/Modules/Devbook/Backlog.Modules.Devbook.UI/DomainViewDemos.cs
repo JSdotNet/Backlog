@@ -13,7 +13,7 @@ internal static class DomainViewDemos
     /// <summary>The demos the page a menu path opens owns, read off disk: none for
     /// Context map, no row, or a page the store cannot read — the page says why.</summary>
     internal static async Task<IReadOnlyList<DevbookDemos.LoadedDemo>> ReadAsync(
-        DomainDevbookStore? store, string? alias, string? selectedPath, IServiceProvider services, Func<bool> stale)
+        DomainDevbookStore? store, string? alias, string? selectedPath, DevbookChapterFileReader reader, Func<bool> stale)
     {
         if (store is null || DomainViewUnit.PageFor(selectedPath) is DomainViewPage.None or DomainViewPage.ContextMap) return [];
 
@@ -29,11 +29,11 @@ internal static class DomainViewDemos
             if (DevbookMenu.BehaviourRowContext(selectedPath) is { } behaviour)
             {
                 var documents = await Task.Run(() => BehaviourPages(view, behaviour));
-                return documents.Count > 0 ? await DevbookDemos.ReadAsync(documents, view.RootPath, services, view.RepositoryRoot, fetch) : [];
+                return documents.Count > 0 ? await DevbookDemos.ReadAsync(documents, view.RootPath, reader, view.RepositoryRoot, fetch) : [];
             }
 
             return await Task.Run(() => Page(view, selectedPath)) is { } document
-                ? await DevbookDemos.ReadAsync(document, view.RootPath, services, view.RepositoryRoot, fetch)
+                ? await DevbookDemos.ReadAsync(document, view.RootPath, reader, view.RepositoryRoot, fetch)
                 : [];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -1,7 +1,5 @@
 using Backlog.Modules.Devbook.Contracts;
 
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
@@ -9,8 +7,8 @@ namespace Backlog.Desktop.UI.Devbook;
 /// on disk right now, read per selection.
 /// <para>A read that fails takes the ref down with it: a ref with no text would open an
 /// editor on an empty buffer whose first debounce writes that emptiness over the file.</para>
-/// <para>Public, with <see cref="LoadAsync(IServiceProvider, string, string?, string?, bool, CancellationToken)"/>,
-/// so another context's panel loads a file through it (local ADR 0092 §8).</para>
+/// <para>Public, with <see cref="DevbookChapterLoader"/>, so another context's panel loads a
+/// file through it (local ADR 0092 §8).</para>
 /// </summary>
 public sealed record DevbookChapterContent(DevbookChapterRef? Chapter, string? Text)
 {
@@ -45,22 +43,6 @@ public sealed record DevbookChapterContent(DevbookChapterRef? Chapter, string? T
         CancellationToken cancellationToken = default,
         DevbookChapterFileReader? reader = null) =>
         LoadAsync(DevbookChapterResolver.TryResolve(areaKey, rootPath, selection, canEdit: canEdit), reader, cancellationToken);
-
-    /// <summary>Loads against a root, reading the file through the host's chapter
-    /// reader when it composes one and the disk when it does not — the lookup
-    /// every panel here does once, done for a caller that cannot see the reader.</summary>
-    public static Task<DevbookChapterContent> LoadAsync(
-        IServiceProvider services,
-        string areaKey,
-        string? rootPath,
-        string? selection,
-        bool canEdit = true,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        return LoadAsync(areaKey, rootPath, selection, canEdit, cancellationToken, services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk);
-    }
 
     private static async Task<DevbookChapterContent> LoadAsync(DevbookChapterRef? chapter, DevbookChapterFileReader? reader, CancellationToken cancellationToken)
     {

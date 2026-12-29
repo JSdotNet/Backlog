@@ -558,6 +558,56 @@ public sealed class SurfaceWindowTests
             () => "The failed reload was never said.");
     }
 
+    /// <summary>A list can fail to reload while the window closes, when the window's services can no
+    /// longer be asked for anything.</summary>
+    [Fact]
+    public async Task A_reload_that_fails_is_still_said_in_a_toast_once_the_windows_services_are_gone()
+    {
+        var calls = new TaskStoreCalls();
+        using var host = await CreateSyncedHostAsync("Pulled but not readable", calls);
+        var closing = new ClosingWindow();
+        closing.Add<IToastChannel>(host.Pane.Context.Services, host.Pane.Toasts);
+        await RenderListAsync(host, "rows");
+        var worker = host.Worker();
+        calls.Before = name =>
+        {
+            if (name == nameof(TaskHandlersDouble.ListAsync)) throw new IOException("The store is gone.");
+        };
+
+        closing.Close();
+        await SyncCycles.RunToLastRaiseAsync(worker);
+
+        await Polling.WaitUntilAsync(
+            () => Task.FromResult(host.Pane.Toasts.Visible.Any(toast => toast.TestId == "surface-window-reload-failed")),
+            () => "The failed reload was never said.");
+        await ClosingWindow.AssertNoRedrawFailedAsync(host.Pane.Context);
+    }
+
+    /// <summary>The window can be sent to another surface while it closes. It opens on the scope the
+    /// main window last remembered, as it is then.</summary>
+    [Fact]
+    public async Task Another_surface_still_opens_on_the_remembered_scope_once_the_windows_services_are_gone()
+    {
+        using var host = await CreateHostAsync();
+        var remembered = new ShellNavigationStore(Path.Combine(host.Pane.StorageRoot, "shell", "shell-navigation.json"));
+        remembered.SetRepositoryScope(["backlog"]);
+        var closing = new ClosingWindow();
+        closing.Add<IShellNavigation>(host.Pane.Context.Services, remembered);
+        var window = host.Render("alpha");
+        Assert.Equal(["backlog"], PressedScopes(window));
+
+        closing.Close();
+        remembered.SetRepositoryScope(["docs"]);
+        window.Render(parameters => parameters.Add(shown => shown.SurfaceId, "beta"));
+
+        window.WaitForAssertion(() => Assert.Equal(["docs"], PressedScopes(window)));
+        Assert.Equal("Beta", window.Find("[data-testid='surface-window-title']").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(host.Pane.Context);
+    }
+
+    private static string[] PressedScopes(IRenderedComponent<SurfaceWindow> window) =>
+        [.. window.FindAll("[data-testid='surface-window-scope-option'][aria-pressed='true']").Select(chip => chip.TextContent.Trim())];
+
     [Fact]
     public async Task A_window_opens_in_a_host_whose_sync_cycles_cannot_be_composed()
     {

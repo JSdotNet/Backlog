@@ -348,6 +348,11 @@ else
 
     protected override void OnInitialized()
     {
+        // Read once, up front: the view can redraw as its window closes, when the window's
+        // services are gone.
+        _reader = Services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk;
+        _clock = Services.GetService<TimeProvider>();
+
         // Asked of the scope, as every devbook panel asks it; a host with none
         // shows the status (DevbookScope.StatusShownBy).
         _switches = DevbookScope.Watch(DevbookScope.Optional(Services), InvokeAsync, () =>
@@ -369,6 +374,10 @@ else
     }
 
     private IDevbookDemoWindows? _demoWindows;
+    private DevbookChapterFileReader _reader = DevbookChapterFileReader.Disk;
+
+    /// <summary>Null where the host composed none; a reply then reads the system clock.</summary>
+    private TimeProvider? _clock;
 
     /// <summary>New window on the shown demo: another window on it, at the place the
     /// reader picked, or no delegate — and no control — where the host opens none.</summary>
@@ -413,7 +422,7 @@ else
         IReadOnlyList<DevbookDemos.LoadedDemo> demos;
         try
         {
-            demos = await DomainViewDemos.ReadAsync(_store, RepositoryAlias, SelectedPath, Services, () => _disposed || read != _demosRead);
+            demos = await DomainViewDemos.ReadAsync(_store, RepositoryAlias, SelectedPath, _reader, () => _disposed || read != _demosRead);
         }
         catch (Exception)
         {
@@ -587,7 +596,7 @@ else
 
     private async Task ReplyToRemark(MarkdownCommentReplied reply)
     {
-        if (_remarkedView is { RepositoryArchived: false }) await DomainViewRemarks.ReplyAsync(_writes, reply, Services.GetService<TimeProvider>());
+        if (_remarkedView is { RepositoryArchived: false }) await DomainViewRemarks.ReplyAsync(_writes, reply, _clock);
     }
 
     private async Task DeleteRemark(string id)

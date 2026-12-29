@@ -36,6 +36,8 @@
 
     private DomainDevbookStore? _store;
     private IDevbookDemoWindows? _windows;
+    private DevbookScope? _scope;
+    private DevbookChapterFileReader _reader = DevbookChapterFileReader.Disk;
     private DevbookDemos.LoadedDemo? _demo;
     private (string? Alias, string? Page, string? Demo)? _readFor;
     private string? _titled;
@@ -45,6 +47,10 @@
 
     protected override void OnInitialized()
     {
+        // Read once, up front: the demo can be drawn or read again as its window closes, when the
+        // window's services are gone.
+        _scope = DevbookScope.Optional(Services);
+        _reader = Services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk;
         _windows = Services.GetService<IDevbookDemoWindows>();
         _store = Services.GetService<DomainDevbookStore>();
         if (_store is not null) _store.Changed += OnStoreChanged;
@@ -70,7 +76,7 @@
     private string AliasForScope(string scope)
     {
         var alias = DevbookSurfaceQuery.AliasFor(scope);
-        return BrainScope.Is(alias) ? alias : Services.GetService<DevbookScope>()?.ConfiguredAlias(alias) ?? alias;
+        return BrainScope.Is(alias) ? alias : _scope?.ConfiguredAlias(alias) ?? alias;
     }
 
     /// <summary>Only the latest read lands, as in the Domain view. A query missing a key
@@ -85,7 +91,7 @@
         {
             try
             {
-                var demos = await DomainViewDemos.ReadAsync(_store, alias, page, Services, () => _disposed || read != _reads);
+                var demos = await DomainViewDemos.ReadAsync(_store, alias, page, _reader, () => _disposed || read != _reads);
                 found = demos.FirstOrDefault(demo => string.Equals(demo.Path, demoPath, StringComparison.OrdinalIgnoreCase));
             }
             catch (Exception)

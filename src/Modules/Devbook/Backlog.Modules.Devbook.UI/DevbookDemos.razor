@@ -28,6 +28,7 @@
     private DomainDevbookDocument? _document;
     private string? _root;
     private int _read;
+    private DevbookChapterFileReader _reader = DevbookChapterFileReader.Disk;
 
     [Parameter, EditorRequired]
     public DomainDevbookDocument Document { get; set; } = DomainDevbookDocument.Empty;
@@ -36,6 +37,10 @@
     /// <see cref="DomainDevbookView.RootPath"/>.</summary>
     [Parameter, EditorRequired]
     public string? RootPath { get; set; }
+
+    // Read once, up front: the page can redraw as its window closes, when the window's services
+    // are gone.
+    protected override void OnInitialized() => _reader = Services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -48,7 +53,7 @@
         // changed while a demo was still coming off disk must not show the page it
         // left.
         var read = ++_read;
-        var demos = await ReadAsync(Document, RootPath, Services);
+        var demos = await ReadAsync(Document, RootPath, _reader);
         if (read != _read) return;
 
         _demos = demos;
@@ -67,10 +72,10 @@
     internal static Task<IReadOnlyList<LoadedDemo>> ReadAsync(
         DomainDevbookDocument document,
         string? rootPath,
-        IServiceProvider services,
+        DevbookChapterFileReader reader,
         string? repositoryRoot = null,
         Func<IReadOnlyList<string>, Task>? fetch = null) =>
-        ReadAsync([document], rootPath, services, repositoryRoot, fetch);
+        ReadAsync([document], rootPath, reader, repositoryRoot, fetch);
 
     /// <summary>The demos of several pages read as one — the Behaviour row's features
     /// and requirements files — in the pages' order, each demo once with every place
@@ -78,7 +83,7 @@
     internal static async Task<IReadOnlyList<LoadedDemo>> ReadAsync(
         IReadOnlyList<DomainDevbookDocument> documents,
         string? rootPath,
-        IServiceProvider services,
+        DevbookChapterFileReader reader,
         string? repositoryRoot = null,
         Func<IReadOnlyList<string>, Task>? fetch = null)
     {
@@ -95,7 +100,7 @@
             }
         }
 
-        return await LoadAsync(Gather(documents, rootPath, repositoryRoot), services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk);
+        return await LoadAsync(Gather(documents, rootPath, repositoryRoot), reader);
     }
 
     /// <summary>

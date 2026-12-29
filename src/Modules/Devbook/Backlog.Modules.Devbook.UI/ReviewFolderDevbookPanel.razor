@@ -92,6 +92,10 @@
     private IDevbookSubjectStateStore _subjects = null!;
     private DevbookWrites _writes = null!;
     private DevbookViewerSwitches _switches = null!;
+    private DevbookChapterFileReader _reader = DevbookChapterFileReader.Disk;
+
+    /// <summary>Null where the host composed none; a reply then reads the system clock.</summary>
+    private TimeProvider? _clock;
 
     // Resolved once: a folder change can race disposal, and a provider already
     // disposed would throw from inside the catch that logs it.
@@ -106,7 +110,11 @@
 
     protected override void OnInitialized()
     {
+        // Read once, up front: the panel can redraw as its window closes, when the window's
+        // services are gone.
         _logger = Services.GetService<ILogger<ReviewFolderDevbookPanel>>() ?? (ILogger)NullLogger<ReviewFolderDevbookPanel>.Instance;
+        _reader = Services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk;
+        _clock = Services.GetService<TimeProvider>();
         _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
         _subjects = Services.GetService<IDevbookSubjectStateStore>() ?? new SessionDevbookSubjectStateStore();
         _writes = DevbookWrites.For(Services, _annotations, _subjects);
@@ -168,7 +176,7 @@
         // The shared chapter loader keeps the path inside the folder and does the
         // disk read; read-only, so the ref it hands back offers no write.
         var relative = DevbookChapterKey.Normalize(selected);
-        var chapter = await DevbookChapterContent.LoadAsync(Services, key, location.FullPath, relative, canEdit: false);
+        var chapter = await DevbookChapterContent.LoadAsync(key, location.FullPath, relative, canEdit: false, reader: _reader);
         if (chapter is not { Chapter: { } read, Text: { } text }) return (null, null, location.Branch, location.RepositoryArchived);
 
         var within = DevbookChapterKey.Normalize(read.RelativePath);
@@ -290,7 +298,7 @@
     {
         if (_archived) return;
 
-        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
+        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, _clock);
         RefreshRemarks();
     }
 

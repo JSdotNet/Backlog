@@ -336,6 +336,9 @@
     [Inject]
     private IServiceProvider Services { get; set; } = default!;
 
+    /// <summary>Null where the host composed none.</summary>
+    private IDeliveryRunEvidence? _evidence;
+
     private const string NotRecorded = "not recorded";
 
     [Parameter, EditorRequired]
@@ -434,6 +437,11 @@
     internal static string CostText(CostFigure cost) =>
         cost.Estimated ? $"{cost.Label} {CostFigure.EstimatedNote}" : $"{cost.Label} reported";
 
+    // Read once, up front: a refreshed run can redraw the stages as their window closes, when
+    // the window's services are gone.
+    protected override void OnInitialized() =>
+        _evidence = Services.GetService(typeof(IDeliveryRunEvidence)) as IDeliveryRunEvidence;
+
     protected override async Task OnParametersSetAsync()
     {
         if (ReferenceEquals(Run, _resolvedFor) && Branch == _resolvedBranch) return;
@@ -479,7 +487,7 @@
 
         try
         {
-            if (Services.GetService(typeof(IDeliveryRunEvidence)) is not IDeliveryRunEvidence evidence) return;
+            if (_evidence is not { } evidence) return;
 
             DeliveryRun run;
             string? branch;

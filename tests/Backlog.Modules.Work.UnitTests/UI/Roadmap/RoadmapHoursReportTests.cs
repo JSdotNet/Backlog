@@ -88,6 +88,25 @@ public sealed class RoadmapHoursReportTests
             Assert.Contains("could not be read", dialog.Find("[data-testid='roadmap-hours-error']").TextContent, StringComparison.Ordinal));
     }
 
+    /// <summary>Another week can be asked for while the window closes, when the window's services can
+    /// no longer be asked for anything.</summary>
+    [Fact]
+    public async Task Another_week_still_shows_its_days_once_the_windows_services_are_gone()
+    {
+        using var context = Context(report: null);
+        var window = new ClosingWindow();
+        window.Add<IRoadmapHoursReport>(context.Services, new StubReport());
+        var dialog = Render(context, Wednesday30September);
+        dialog.WaitForAssertion(() => Assert.Single(dialog.FindAll("[data-testid='roadmap-hours-day-2026-09-30']")));
+
+        window.Close();
+        dialog.Render(parameters => parameters.Add(component => component.Date, Wednesday30September.AddDays(-7)));
+
+        dialog.WaitForAssertion(() => Assert.Single(dialog.FindAll("[data-testid='roadmap-hours-day-2026-09-23']")));
+        Assert.Empty(dialog.FindAll("[data-testid='roadmap-hours-error']"));
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     /// <summary>A report its host passes no Today takes the date the injected clock says
     /// (app-defaults ADR 0007), so Next week stops at the clock's week.</summary>
     [Fact]

@@ -89,6 +89,53 @@ public sealed class DevbookPaneBrainNoteEditTests
             Assert.Contains("After the sync.", component.Find("[data-testid='brain-note']").TextContent, StringComparison.Ordinal));
     }
 
+    /// <summary>The panel can be drawn again while its window closes, when the window's services can
+    /// no longer be asked for anything.</summary>
+    [Fact]
+    public async Task The_next_note_still_shows_once_the_windows_services_are_gone()
+    {
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote("projects/plan.md", "# Plan\n\nThe plan.\n");
+        harness.WriteNote("projects/launch.md", "# Launch\n\nThe launch.\n");
+        var window = new ClosingWindow();
+        var component = RenderPanel(harness, window, "projects/plan.md");
+        component.WaitForAssertion(() => Assert.Contains("The plan.", component.Markup, StringComparison.Ordinal));
+
+        window.Close();
+        component.Render(parameters => parameters.Add(panel => panel.SelectedPath, "projects/launch.md"));
+
+        component.WaitForAssertion(() => Assert.Contains("The launch.", component.Markup, StringComparison.Ordinal));
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
+    /// <summary>The Brain can change while the window closes. The open note shows the new text.</summary>
+    [Fact]
+    public async Task A_note_changed_on_disk_is_still_read_again_once_the_windows_services_are_gone()
+    {
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote("projects/plan.md", "# Plan\n\nBefore the sync.\n");
+        var window = new ClosingWindow();
+        var component = RenderPanel(harness, window, "projects/plan.md");
+        component.WaitForAssertion(() => Assert.Contains("Before the sync.", component.Markup, StringComparison.Ordinal));
+
+        window.Close();
+        harness.WriteNote("projects/plan.md", "# Plan\n\nAfter the sync.\n");
+        await Task.Run(harness.Brain.NotifyContentChanged, TestContext.Current.CancellationToken);
+
+        component.WaitForAssertion(() => Assert.Contains("After the sync.", component.Markup, StringComparison.Ordinal));
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
+    /// <summary>The note's panel alone, its files read through a reader that goes with
+    /// <paramref name="window"/>.</summary>
+    private static IRenderedComponent<BrainDevbookPanel> RenderPanel(DevbookPaneBrainHarness harness, ClosingWindow window, string note)
+    {
+        window.Add(harness.Context.Services, DevbookChapterFileReader.Disk);
+        return harness.Context.Render<BrainDevbookPanel>(parameters => parameters
+            .Add(panel => panel.Brain, harness.Brain)
+            .Add(panel => panel.SelectedPath, note));
+    }
+
     private const string Editor = "[data-testid='devbook-chapter-surface'] textarea";
 
     /// <summary>Types the body into the open editor and leaves the field — the leave
