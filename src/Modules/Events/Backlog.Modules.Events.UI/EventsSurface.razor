@@ -60,13 +60,6 @@
                            id="@_addOpenId"
                            OnClick="OpenAdd">Add event</AppButton>
             }
-            @if (OnClose.HasDelegate)
-            {
-                <IconButton AriaLabel="Close events"
-                            CssClass="btn--ghost"
-                            TestId="events-pane-close"
-                            OnClick="() => OnClose.InvokeAsync()"><XIcon /></IconButton>
-            }
         </Actions>
     </SectionHeader>
 
@@ -241,7 +234,8 @@
     [Parameter]
     public IReadOnlyDictionary<string, string>? Query { get; set; }
 
-    /// <summary>Closes the surface: back to the main view, or the window closed.</summary>
+    /// <summary>The shell's close callback, declared because the shell hands it to
+    /// every surface. Unused: the Events pane draws no close of its own.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
 

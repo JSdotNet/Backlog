@@ -952,7 +952,7 @@ control, and each MUST look and act as its kind:
 | Inbox toggle | `Inbox`, first, before the view switch | An on-or-off giving the Inbox the whole screen; pressed again, it returns to the view. |
 | Weekly review toggle | `Weekly review`, after the Inbox, under `weekly-review` | An on-or-off giving the weekly review the whole screen; a second press or Escape returns. |
 | Brain button | `↗`, the segment after the Brain chip's word | A press opens the one Brain window, or brings it forward; it is never pressed. |
-| Events toggle | `Events`, after the Calendar, under `events` | An on-or-off giving the Events pane the whole screen; a second press, its close button or Escape returns. |
+| Events toggle | `Events`, after the Calendar, under `events` | An on-or-off giving the Events pane the whole screen; a second press or Escape returns. |
 | Sessions group | `Sessions`, `Pull requests`, each under its own flag | One fused group of takeovers: what the agents run and what they shipped; rendered while one of them is offered. |
 | Remaining takeovers | `Insights`, `Notifications`, `Atlas` | A loose group. Insights is always offered; Notifications and Atlas are each under a flag. |
 | Devbook button | `Devbook`, after every takeover, behind a divider | A quiet option: a press opens a new Devbook window; it is never pressed. |

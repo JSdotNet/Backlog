@@ -1018,6 +1018,20 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         Assert.Equal(typeof(EventsSurface), surface.Component);
     }
 
+    /// <summary>Rendered with a close callback, as the shell does: without one the claim would
+    /// hold for a pane that draws a close whenever it is handed one.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
+    [Fact]
+    public void The_pane_draws_no_close_of_its_own()
+    {
+        var pane = _context.Render<EventsSurface>(p => p.Add(c => c.OnClose, () => { }));
+
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='events-pane-none']")));
+
+        Assert.Empty(pane.FindAll("[aria-label='Close events']"));
+        Assert.Empty(pane.FindAll("[data-testid='events-pane-close']"));
+    }
+
     // --- Saves made elsewhere: another window, the MCP server -----------------------------
 
     [Fact]
