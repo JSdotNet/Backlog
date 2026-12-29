@@ -199,14 +199,17 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>Waits until the page answers a press, by opening and closing the footer's update
-    /// window. A link pressed before that is the browser's, which loads its address in this tab.</summary>
+    /// window. A link pressed before that is the browser's, which loads its address in this tab.
+    /// The page answers in order, so it shows every earlier press by then too.</summary>
     public async Task WaitUntilInteractiveAsync()
     {
         var dialog = Page.GetByTestId("app-update-dialog");
         await Interactive.RepeatAsync(
             async () =>
             {
-                if (!await dialog.IsVisibleAsync()) await Page.GetByTestId("app-version").ClickAsync();
+                // Dispatched, since a dialog that has just opened covers the button and would hold a
+                // click up. Opening twice opens once.
+                if (!await dialog.IsVisibleAsync()) await Page.GetByTestId("app-version").DispatchEventAsync("click");
             },
             () => dialog.IsVisibleAsync(),
             "opening the update window");
@@ -283,7 +286,8 @@ internal sealed partial class DesktopHarness
     public async Task ShowMyDayAsync()
     {
         await ShowTasksAsync();
-        await SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
+        await WaitUntilInteractiveAsync();
+        await Interactive.SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
         await SetQuickViewAsync("MyDay");
         await ShowEveryStatusAsync();
 
@@ -325,27 +329,38 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>Lets go of whatever the plan rail has selected — it opens on Now,
-    /// across plans (local ADR 0097 §13) — so the list shows every entry.</summary>
-    private Task ClearPlanRailAsync()
+    /// across plans (local ADR 0097 §13) — so the list shows every entry. On a narrow list the rail
+    /// is inside the Plan menu, which is opened for it and closed again.</summary>
+    private async Task ClearPlanRailAsync()
     {
-        var pressed = Page.Locator("[data-testid^='plan-rail'][aria-pressed='true']");
-        return Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await pressed.CountAsync() > 0) await pressed.First.ClickAsync();
-            },
-            async () => await pressed.CountAsync() == 0,
-            "letting go of the plan rail selection");
-    }
+        var rail = Page.GetByTestId("plan-rail");
+        var menu = Page.GetByTestId("filter-menu-button");
+        var panel = Page.GetByTestId("filter-menu-panel");
+        await rail.Or(menu).First.WaitForAsync();
 
-    private static Task SetPressedAsync(ILocator toggle, bool pressed) =>
-        Interactive.RepeatAsync(
-            async () =>
+        // Asked of the rail itself: it moves into the menu once the page has measured the list, and
+        // a rail that is not drawn has nothing pressed either.
+        var cleared = Page.Locator("[data-testid='plan-rail']:not(:has([aria-pressed='true']))");
+        var until = DateTime.UtcNow + TimeSpan.FromMinutes(1);
+        while (await cleared.CountAsync() == 0)
+        {
+            if (DateTime.UtcNow > until) throw new TimeoutException("The plan rail never read as cleared.");
+
+            await rail.Or(menu).First.WaitForAsync();
+            if (await rail.CountAsync() == 0)
             {
-                if (await toggle.CountAsync() > 0 && await toggle.GetAttributeAsync("aria-pressed") != (pressed ? "true" : "false")) await toggle.ClickAsync();
-            },
-            async () => await toggle.CountAsync() == 0 || await toggle.GetAttributeAsync("aria-pressed") == (pressed ? "true" : "false"),
-            $"setting {toggle} to {(pressed ? "pressed" : "not pressed")}");
+                await menu.ClickAsync();
+                await panel.WaitForAsync();
+            }
+
+            await Interactive.ReleaseAsync(rail.Locator("[aria-pressed='true']"));
+        }
+
+        if (await panel.CountAsync() == 0) return;
+
+        await menu.PressAsync("Escape");
+        await panel.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+    }
 
     public ILocator InboxItem(string title) =>
         Page.GetByTestId("inbox-pane-item").Filter(new LocatorFilterOptions { HasText = title });
