@@ -18,6 +18,9 @@
 *@
 
 <aside class="devbook-pane instructions-devbook" data-testid="instructions-devbook-panel" aria-label="Instructions area">
+    @* Outside the load states below, because a save can be lost on the way to a folder that is missing or unreadable. *@
+    <Alert Message="@_saveError" TestId="instructions-chapter-save-error" />
+
     @if (_loadError is not null)
     {
         <Alert Message="@_loadError"
@@ -186,6 +189,15 @@
     /// <summary>Why the folder could not be read, when the last load failed; null otherwise.</summary>
     private string? _loadError;
 
+    /// <summary>Which file the closed editor could not save, and why; null for none. Cleared by Edit
+    /// alone: after a repository switch the host picks a file by itself, and that is no answer.</summary>
+    private string? _saveError;
+
+    private bool _disposed;
+
+    /// <summary>Resolved once, as <see cref="_chapterReader"/> is; null in a host without toasts.</summary>
+    private IToastChannel? _toasts;
+
     private DevbookChapterContent _chapter = DevbookChapterContent.None;
     private int _chapterRead;
     /// <summary>Resolved once when the panel starts, never per read: a read a
@@ -279,6 +291,7 @@
         _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
         _subjects.Changed += OnSubjectsChanged;
         _chapterReader = Services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk;
+        _toasts = Services.GetService<IToastChannel>();
 
         // Optional: a host with no scope offers Edit as the panel always did —
         // DevbookScope.EditOfferedBy states the rule.
@@ -326,6 +339,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         Folders.Changed -= OnDevbookChanged;
         if (_subjects is not null) _subjects.Changed -= OnSubjectsChanged;
         _switches?.Dispose();
@@ -607,6 +621,7 @@
     {
         if (editing)
         {
+            _saveError = null;
             _editing = true;
             return;
         }
@@ -618,6 +633,15 @@
         TakeSavedText(editor);
         _editing = false;
         await RereadAsync();
+    }
+
+    /// <summary>Tells of a save the editor could no longer show: in the panel, or as a toast once
+    /// the panel is gone.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#error-states</remarks>
+    private void OnSaveFailed(string message)
+    {
+        if (_disposed) _toasts?.Publish(ToastMessage.Error(message, "instructions-chapter-save-toast"));
+        else _saveError = message;
     }
 
     /// <summary>Flushes the editing surface if there is one. Guarded on the same
@@ -641,7 +665,8 @@
                                  HideFrontmatter="true"
                                  DevbookDocumentPath="@DocumentPath(document)"
                                  OnDevbookNavigate="NavigateDevbookReferenceAsync"
-                                 OnSaved="OnChapterSavedAsync" />;
+                                 OnSaved="OnChapterSavedAsync"
+                                 OnSaveFailed="OnSaveFailed" />;
 
     /// <summary>The document's path as a link in it resolves against: the same
     /// repository-relative path the header prints, with the platform's separators
