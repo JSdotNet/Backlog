@@ -428,6 +428,7 @@
     private readonly Dictionary<string, Func<Task<Result<KnowledgeEventDto>>>> _pending = new(StringComparer.Ordinal);
     private DebouncedSave? _debounce;
     private TimeProvider _time = TimeProvider.System;
+    private IToastChannel? _toasts;
     private Guid? _loadedId;
     private int _inFlight;
     private bool _saved;
@@ -570,6 +571,9 @@
     protected override async Task OnInitializedAsync()
     {
         _time = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+        // Read up front: a write can be refused after the window closed, when its services are gone.
+        _toasts = Services.GetService<IToastChannel>();
         _debounce = new DebouncedSave(TextDelay, () => InvokeAsync(FlushPendingAsync), _time);
         _debounce.StateChanged += () => _ = InvokeAsync(StateHasChanged);
         _pendingEdits = Services.GetService<PendingEdits>()?.Register(() => HoldsUnsaved, FlushForQuitAsync);
@@ -786,7 +790,7 @@
     private Task WritesDoneAsync() => Writes.RunAsync(() => Task.FromResult(true));
 
     private void Toast(string message) =>
-        Services.GetService<IToastChannel>()?.Publish(
+        _toasts?.Publish(
             ToastMessage.Error($"{Event.Title}: not saved. {message}", "events-editor-left-refusal"));
 
     private Task SavedAsync(KnowledgeEventDto saved)

@@ -447,8 +447,9 @@
     protected override async Task OnInitializedAsync()
     {
         // Kept rather than asked for on each redraw: the band can redraw as its window closes,
-        // when the window's services are gone.
+        // or a request be answered after it, when the window's services are gone.
         _clock = RoadmapToday.ClockOf(Services);
+        _toasts = Services.GetService(typeof(IToastChannel)) as IToastChannel;
 
         Repositories.Changed += OnRepositoriesChanged;
         PlanChanges.Changed += OnPlanChanged;
@@ -735,6 +736,10 @@
     /// <summary>The plan session requests the plans have open, the press and Cancel.</summary>
     private RoadmapSessionRequests _planSessions = null!;
 
+    /// <summary>Where a queued request is announced; null in a host that composed no toast tray,
+    /// which still queues.</summary>
+    private IToastChannel? _toasts;
+
     /// <summary>A plan's wait changed, or a press started or ended: the chart is drawn
     /// again, because the bars carry the waiting mark, and the dialog's chip follows.</summary>
     private void OnPlanSessionsChanged() => _ = InvokeAsync(() =>
@@ -756,10 +761,8 @@
 
         if (await _planSessions.RequestAsync(offer))
         {
-            // As the Tasks pane's plan row says it. Resolved optionally, as the queue's
-            // port is: a host that composed no toast tray still queues, without the news.
-            (Services.GetService(typeof(IToastChannel)) as IToastChannel)?
-                .Publish(ToastMessage.Info($"Asked for a session in {offer.Repository}.", "plan-session-request-queued"));
+            // As the Tasks pane's plan row says it.
+            _toasts?.Publish(ToastMessage.Info($"Asked for a session in {offer.Repository}.", "plan-session-request-queued"));
         }
         else if (_planSessions.Error is { } error)
         {

@@ -140,6 +140,31 @@ public sealed class DevbookPaneRefreshTests
         Assert.Empty(pane.FindAll("[data-testid='devbook-refresh-status']"));
     }
 
+    /// <summary>The window can close while the fetch is out. Its refusal is still published, and
+    /// nothing fails.</summary>
+    [Fact]
+    public async Task A_fetch_refused_after_the_window_closed_is_still_reported()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var window = new ClosingWindow();
+        harness.ShowIn(window);
+        var pane = harness.Render();
+        await OpenAsync(pane, "Architecture");
+        await harness.SettleAsync();
+        var resolves = harness.Branches.Resolves;
+        var gate = new TaskCompletionSource();
+        harness.Branches.Gates[string.Empty] = gate;
+        await PressAsync(pane);
+        pane.WaitForAssertion(() => Assert.Equal(resolves + 1, harness.Branches.Resolves));
+
+        window.Close();
+        gate.SetException(new GitHubException("GitHub could not be reached."));
+        pane.WaitForAssertion(() => Assert.Null(Button(pane).GetAttribute("aria-busy")));
+
+        await harness.AssertNoRedrawFailedAsync();
+        Assert.Contains("GitHub could not be reached.", Assert.Single(harness.Toasts.Visible).Message, StringComparison.Ordinal);
+    }
+
     /// <summary>The new commit is in and one of its files is refused: the panels read the
     /// new listing rather than chapters whose files are gone.</summary>
     [Fact]
@@ -324,6 +349,12 @@ public sealed class DevbookPaneRefreshTests
 
         public IRenderedComponent<DevbookPane> Render() =>
             _context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, Alias));
+
+        /// <summary>Has the toasts go with <paramref name="window"/>. Called before
+        /// <see cref="Render"/>.</summary>
+        public void ShowIn(ClosingWindow window) => window.Add<IToastChannel>(_context.Services, Toasts);
+
+        public Task AssertNoRedrawFailedAsync() => ClosingWindow.AssertNoRedrawFailedAsync(_context);
 
         public void PushSecondCommit() => Branches.Heads[string.Empty] = new GitHubBranchHead("main", "second");
 

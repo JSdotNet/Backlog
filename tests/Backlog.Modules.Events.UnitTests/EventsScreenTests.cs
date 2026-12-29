@@ -684,6 +684,35 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         Assert.Equal("Techorama Belgium", Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.GetAsync(first, Token)).Value).Value.Title);
     }
 
+    /// <summary>The refused write waits behind an earlier one, so the event can be left and the
+    /// window closed before its answer. The toast is still published, and nothing fails.</summary>
+    [Fact]
+    public async Task A_refusal_that_returns_after_the_window_closed_is_still_raised_as_a_toast()
+    {
+        var toasts = new ToastChannel();
+        var window = new ClosingWindow();
+        window.Add<IToastChannel>(_context.Services, toasts);
+        var first = await Add("Techorama");
+        var second = await Add("dotNET Friday");
+        var pane = RenderOn(first);
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-field-title'] input"));
+        var earlierSave = Store.PauseNextSave();
+        pane.Find("[data-testid='events-field-title'] input").Change("Techorama Belgium");
+        pane.Find("[data-testid='events-field-title'] input").Input("   ");
+        pane.Find($"[data-testid='events-row-{second:N}']").Click();
+        pane.WaitForAssertion(() => Assert.Equal("dotNET Friday", Text(pane, "events-editor-title")));
+        Assert.Empty(toasts.Visible);
+
+        window.Close();
+        earlierSave.SetResult();
+        // Polled: nothing is redrawn for an editor that is gone.
+        await Polling.WaitUntilAsync(() => Task.FromResult(
+            toasts.Visible.Count > 0 || _context.Renderer.UnhandledException.IsCompleted));
+
+        await ClosingWindow.AssertNoRedrawFailedAsync(_context);
+        Assert.Equal("events-editor-left-refusal", Assert.Single(toasts.Visible).TestId);
+    }
+
     [Fact]
     public async Task Cancelling_the_skip_dialog_after_a_refusal_leaves_nothing_reading_unsaved()
     {
