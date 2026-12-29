@@ -44,10 +44,9 @@ A layer writes only back through its source, which decides whether the change is
 taken. The Events layer writes nothing.
 
 These chapters are the model decided in local
-[ADR 0099](../../architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md),
-as local [ADR 0099](../../architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md)
-changes it. 0055 is proposed and 0056 accepted, and the module `Backlog.Modules.Calendar`
-is built as both decide. `Backlog.Modules.Calendar.Contracts` holds the layers the surface
+[ADR 0099](../../architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md).
+It is accepted, and the module `Backlog.Modules.Calendar`
+is built as it decides. `Backlog.Modules.Calendar.Contracts` holds the layers the surface
 reads and the three writes it sends, and `Backlog.Modules.Calendar.UI` the surface and its grid.
 
 - **Grid:** the Calendar's own, `CalendarGrid` in `Backlog.Modules.Calendar.UI`. Built.
@@ -178,4 +177,4 @@ Backlog.Modules.Calendar/
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| The desktop shell | Composition root | A view-group `ShellSurface`, id `calendar` (local ADR 0098) | The surface registration | The Calendar's own header tab after the view switch `Tasks \| Board \| Roadmap` (local ADR 0099 §6), and `lastView: calendar` reopening on it |
+| The desktop shell | Composition root | A takeover-group `ShellSurface`, id `calendar`, with one window (local ADR 0098 §6) | The surface registration | The header's Calendar button opening its one window, which has repository chips of its own (local ADR 0098 §6), and an older `lastView: calendar` reading as Tasks (local ADR 0099 §6) |
