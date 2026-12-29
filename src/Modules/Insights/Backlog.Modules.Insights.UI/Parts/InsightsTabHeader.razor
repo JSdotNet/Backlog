@@ -73,10 +73,15 @@
     /// pane's "Weekly brief" stays as its accessible name only.</summary>
     private string TitleClass => Tab is null ? "dashboard-panel__title sr-only" : "dashboard-panel__title";
 
-    private TimeProvider Time => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+    private TimeProvider _clock = TimeProvider.System;
 
-    protected override void OnInitialized() =>
+    protected override void OnInitialized()
+    {
+        // Read once, up front: the header can redraw as its window closes, when the window's
+        // services are gone.
+        _clock = Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
         _joined = Refreshes?.Join(AllSources, () => InvokeAsync(ReloadAsync));
+    }
 
     private const InsightsSources AllSources =
         InsightsSources.Productivity | InsightsSources.Tasks | InsightsSources.Sessions
@@ -123,7 +128,7 @@
     private async Task<string?> ReadAsync(string? tab, InsightsScope scope) => tab switch
     {
         "dashboard-overview" => InsightsHeadlines.Overview(
-            DateOnly.FromDateTime(Time.GetLocalNow().DateTime),
+            DateOnly.FromDateTime(_clock.GetLocalNow().DateTime),
             scope,
             Repositories.Repositories.Count),
         "dashboard-productivity" => InsightsHeadlines.Productivity(ValueOf(await SendGetProductivityHeadline.Handle(new GetProductivityHeadline.Query(scope)))),

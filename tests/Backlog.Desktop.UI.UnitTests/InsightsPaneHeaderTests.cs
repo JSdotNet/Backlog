@@ -2,6 +2,7 @@ using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
+using Backlog.Modules.Insights.UI.Parts;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -210,6 +211,27 @@ public sealed class InsightsPaneHeaderTests
         pane.Render();
 
         Assert.Equal("November", pane.Find("[data-testid='dashboard-scope-note']").TextContent.Trim());
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
+    /// <summary>The header can be drawn again while its window closes, when the window's services can
+    /// no longer be asked for anything. It still says its sentence, for the week it is.</summary>
+    [Fact]
+    public async Task The_overview_header_still_says_its_sentence_once_the_windows_services_are_gone()
+    {
+        var window = new ClosingWindow();
+        var clock = new FakeTimeProvider(Now);
+        using var context = Context(services => window.Add<TimeProvider>(services, clock));
+        var header = context.Render<InsightsTabHeader>(parameters => parameters
+            .Add(shown => shown.Tab, "dashboard-overview")
+            .Add(shown => shown.Scope, InsightsScope.Default));
+        Assert.Equal("Week 42 · 2 repositories, last 12 weeks", header.Find("#dashboard-title").TextContent.Trim());
+
+        window.Close();
+        clock.Advance(TimeSpan.FromDays(7));
+        header.Render(parameters => parameters.Add(shown => shown.Scope, InsightsScope.Default with { Period = InsightsPeriod.TwentySixWeeks }));
+
+        Assert.Equal("Week 43 · 2 repositories, last 26 weeks", header.Find("#dashboard-title").TextContent.Trim());
         await ClosingWindow.AssertNoRedrawFailedAsync(context);
     }
 

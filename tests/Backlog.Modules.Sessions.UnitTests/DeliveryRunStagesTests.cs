@@ -558,6 +558,28 @@ public sealed class DeliveryRunStagesTests
         Assert.Equal(["main", "claude/guest-checkout"], evidence.Branches);
     }
 
+    /// <summary>A refreshed run can arrive while the window closes, when the window's services can no
+    /// longer be asked for anything.</summary>
+    [Fact]
+    public async Task An_open_stage_still_draws_its_frames_once_the_windows_services_are_gone()
+    {
+        using var context = new BunitContext();
+        var evidence = new StubRunEvidence(null);
+        var window = new ClosingWindow();
+        window.Add<IDeliveryRunEvidence>(context.Services, evidence);
+        var run = PublishedRun();
+        var list = context.Render<DeliveryRunStages>(parameters => parameters.Add(p => p.Run, run));
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+        Assert.Empty(list.FindAll("[data-testid='sessions-stage-frame']"));
+
+        window.Close();
+        evidence.Frames = PaidFrames;
+        list.Render(parameters => parameters.Add(p => p.Run, run with { }));
+
+        list.WaitForAssertion(() => Assert.Single(list.FindAll("[data-testid='sessions-stage-frame']")));
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     private const string PaidShot = ".qa-workspace/evidence/guest-checkout/03-paid.png";
 
     private static DeliveryStageFrames PaidFrames =>

@@ -138,6 +138,48 @@ public sealed class DevbookDemoSurfaceTests : IDisposable
         await Polling.WaitUntilAsync(() => Task.FromResult(Loaded(harness) is [.., var last] && Equals(last, Saved)), () => "The saved demo was never loaded.");
     }
 
+    /// <summary>The window can be drawn again while it closes, when its services can no longer be
+    /// asked for anything. It keeps the demo it shows.</summary>
+    [Fact]
+    public async Task The_demo_stays_on_a_redraw_once_the_windows_services_are_gone()
+    {
+        await using var harness = CreateHarness();
+        var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(harness.Root, "features", "features.json"));
+        var window = new ClosingWindow();
+        harness.Context.Services.AddSingleton<IAppFeatureSettings>(features);
+        window.Add(harness.Context.Services, new DevbookScope(harness.GitHub, harness.Source, features));
+        var surface = harness.Render(Query("JSdotNet/Backlog", "tasks/features.md", DemoPath, null));
+        surface.WaitForAssertion(() => Assert.Single(surface.FindAll("[data-testid='demo-view']")), Patience);
+
+        window.Close();
+        surface.Render();
+
+        Assert.Single(surface.FindAll("[data-testid='demo-view']"));
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
+    /// <summary>The devbook folder can change while the window closes. The demo follows it rather
+    /// than giving way to the empty state.</summary>
+    [Fact]
+    public async Task The_demo_still_follows_the_folder_once_the_windows_services_are_gone()
+    {
+        await using var harness = CreateHarness();
+        var window = new ClosingWindow();
+        window.Add<DevbookChapterFileReader>(harness.Context.Services, harness.Reader);
+        var surface = harness.Render(Query(harness.RepositoryAlias, "tasks/features.md", DemoPath, null));
+        surface.WaitForAssertion(() => Assert.Single(surface.FindAll("[data-testid='demo-view']")), Patience);
+
+        window.Close();
+        const string Saved = "<!doctype html><html><body>tasks features demo, saved</body></html>";
+        File.WriteAllText(Path.Combine(harness.Root, ".domain", "tasks", "features.demo.html"), Saved);
+        harness.Source.NotifyContentChanged();
+
+        await Polling.WaitUntilAsync(
+            () => Task.FromResult(Loaded(harness) is [.., var last] && Equals(last, Saved)),
+            () => $"The saved demo was never loaded; the window draws:\n{surface.Markup}");
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
     /// <summary>Every document handed to the frame, in order: the load runs after the
     /// render, so a wait on renders alone would miss it.</summary>
     private static List<object?> Loaded(Harness harness) =>
@@ -180,7 +222,7 @@ public sealed class DevbookDemoSurfaceTests : IDisposable
         context.Services.AddSingleton<DevbookChapterFileReader>(reader);
         context.Services.AddSingleton<IDevbookDemoWindows>(windows);
 
-        return new Harness(context, repository.Alias, root, source, reader, windows);
+        return new Harness(context, repository.Alias, root, gitHub, source, reader, windows);
     }
 
     public void Dispose()
@@ -221,6 +263,7 @@ public sealed class DevbookDemoSurfaceTests : IDisposable
         BunitContext Context,
         string RepositoryAlias,
         string Root,
+        GitHubSettingsStore GitHub,
         DevbookFolderSource Source,
         RecordingChapterFileReader Reader,
         RecordingDemoWindows Windows) : IAsyncDisposable

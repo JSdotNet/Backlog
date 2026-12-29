@@ -166,6 +166,10 @@
     private MainWindowSurfaces? _mainWindow;
     private IShownRepositories? _repositories;
     private IAppFeatureSettings? _features;
+    private IToastChannel? _toasts;
+
+    /// <summary>Where the main window's scope is remembered; null in a host that keeps none.</summary>
+    private IShellNavigation? _remembered;
     private string? _routedId;
 
     /// <summary>The load of the list this window started last; it never fails.</summary>
@@ -218,6 +222,10 @@
 
     protected override void OnInitialized()
     {
+        // Read once, up front: the window can redraw, or a reload fail, as it closes, when its
+        // services are gone.
+        _toasts = Services.GetService<IToastChannel>();
+        _remembered = Services.GetService<IShellNavigation>();
         _state = Services.GetService<TasksDesktopState>();
         _windows = Services.GetService<IShellWindows>();
         _jumps = new ShellWindowJumps(Services);
@@ -272,7 +280,7 @@
         }
         catch (Exception)
         {
-            Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
+            _toasts?.Publish(ToastMessage.Error(
                 "The task list could not be read in this window.",
                 LoadFailedTestId));
         }
@@ -358,7 +366,7 @@
         }
         catch (Exception exception)
         {
-            Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
+            _toasts?.Publish(ToastMessage.Error(
                 $"The task list in this window could not be refreshed: {exception.Message}",
                 ReloadFailedTestId));
         }
@@ -453,7 +461,7 @@
             return;
         }
 
-        if (Services.GetService<IShellNavigation>() is { } remembered)
+        if (_remembered is { } remembered)
             _state.RestoreRepositoryScope(remembered.RepositoryScope);
 
         // A surface that reads a scope reads the window's, when it was opened on none.
@@ -675,7 +683,7 @@
         }
         catch (Exception exception)
         {
-            Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
+            _toasts?.Publish(ToastMessage.Error(
                 $"The task list in this window could not be refreshed after a change made outside it: {exception.Message}",
                 ReloadFailedTestId));
         }
@@ -704,7 +712,7 @@
         }
         catch (Exception exception)
         {
-            Services.GetService<IToastChannel>()?.Publish(ToastMessage.Error(
+            _toasts?.Publish(ToastMessage.Error(
                 $"The Inbox in this window could not be refreshed after a change made outside it: {exception.Message}",
                 ReloadFailedTestId));
         }

@@ -171,6 +171,30 @@ public sealed class DocumentDevbookViewRerenderTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='design-chapter-file-refreshing']"));
     }
 
+    /// <summary>Another chapter can be drawn while the window closes, when the window's services can
+    /// no longer be asked for anything. A slow read still gets its busy mark.</summary>
+    [Fact]
+    public async Task Another_chapter_still_starts_the_wait_for_its_loader_once_the_windows_services_are_gone()
+    {
+        var clock = new LoaderDelayClock();
+        await using var harness = CreateHarness();
+        var window = new ClosingWindow();
+        window.Add<TimeProvider>(harness.Context.Services, clock);
+        var component = harness.Render("backlog", "color-scheme.md");
+        component.WaitForAssertion(() => Assert.Contains("The palette and how it is applied.", component.Markup, StringComparison.Ordinal));
+        var waits = clock.LoaderWaits;
+
+        window.Close();
+        harness.Render(component, "backlog", "interaction-guidelines.md");
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains("Every control answers within a frame.", component.Markup, StringComparison.Ordinal);
+            Assert.Equal(waits + 1, clock.LoaderWaits);
+        });
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
     /// <summary>The system clock, counting the waits of exactly the length a region
     /// loader waits before it shows (interaction-guidelines.md#timing).</summary>
     private sealed class LoaderDelayClock : TimeProvider

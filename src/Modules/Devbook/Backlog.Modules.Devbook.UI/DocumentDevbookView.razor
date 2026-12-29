@@ -424,6 +424,7 @@
     private IDevbookSyncVerdicts? _syncVerdicts;
     private DevbookTraceStore? _traces;
     private IDevbookFolderSource? _folders;
+    private TimeProvider _clock = TimeProvider.System;
 
     /// <summary>Where a component's sync direction is kept: Backlog's map, not the
     /// chapter (devbook's branch-true decision).</summary>
@@ -433,6 +434,10 @@
     protected override void OnInitialized()
     {
         ArgumentNullException.ThrowIfNull(Provider);
+
+        // Read once, up front: a chapter can be read as the window closes, when the window's
+        // services are gone.
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         Provider.Changed += OnDevbookChanged;
 
         // The host's direction map, or a session one where the host composed none,
@@ -690,7 +695,7 @@
     {
         try
         {
-            await Task.Delay(ChapterBusyDelay, Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System, cancellationToken);
+            await Task.Delay(ChapterBusyDelay, _clock, cancellationToken);
         }
         catch (OperationCanceledException)
         {

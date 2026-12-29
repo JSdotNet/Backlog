@@ -160,6 +160,10 @@
     /// repository panels have.</summary>
     private IDevbookAnnotationStore _annotations = null!;
     private DevbookWrites _writes = null!;
+    private DevbookChapterLoader _loader = null!;
+
+    /// <summary>Null where the host composed none; a reply then reads the system clock.</summary>
+    private TimeProvider? _clock;
 
     /// <summary>The open note's remarks as the read view draws them.</summary>
     private IReadOnlyList<MarkdownComment> _noteComments = [];
@@ -186,6 +190,10 @@
 
     protected override void OnInitialized()
     {
+        // Read once, up front: the panel can redraw as its window closes, when the window's
+        // services are gone.
+        _loader = DevbookChapterLoader.For(Services);
+        _clock = Services.GetService<TimeProvider>();
         _resolver = Services.GetService<IDevbookFolderSource>() is { } folders ? new BrainRepoLinkResolver(folders) : null;
         _inlineTarget = (target, text, kind) =>
             kind is MarkdownInlineKind.Link && BrainRepoLink.IsRepoLink(target)
@@ -272,7 +280,7 @@
         var location = Brain.Resolve(Brain.FolderKey);
         var folder = location is { Available: true } ? location.FullPath : null;
         var chapter = folder is not null
-            ? await DevbookChapterContent.LoadAsync(Services, Brain.FolderKey, folder, path, canEdit: true)
+            ? await _loader.LoadAsync(Brain.FolderKey, folder, path, canEdit: true)
             : DevbookChapterContent.None;
         var tasks = await ReadNoteTasksAsync(chapter.Chapter?.RelativePath);
         if (_taskLinks is not null && chapter.Text is { } written) tasks = WithNamedTasks(tasks, written);
@@ -656,7 +664,7 @@
     /// <summary>The person's reply folded under the remark it answers.</summary>
     private async Task ReplyToNoteComment(MarkdownCommentReplied reply)
     {
-        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
+        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, _clock);
         RefreshNoteComments();
     }
 

@@ -532,6 +532,24 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Assert.Equal([new DevbookArea("review/defaults", "defaults")], noList.VisibleAreas("backlog"));
     }
 
+    /// <summary>The panel can be drawn again while its window closes, when the window's services can
+    /// no longer be asked for anything.</summary>
+    [Fact]
+    public async Task The_next_file_still_shows_once_the_windows_services_are_gone()
+    {
+        await using var context = AliasPanel("design", arc42Path: null, out _, out _);
+        var window = new ClosingWindow();
+        window.Add(context.Services, DevbookChapterFileReader.Disk);
+        var component = RenderIn(context, "design", "brief.md");
+        component.WaitForAssertion(() => Assert.Contains("The review folder's brief", component.Markup, StringComparison.Ordinal));
+
+        window.Close();
+        component.Render(parameters => parameters.Add(panel => panel.SelectedPath, "tdr/0001-x.md"));
+
+        component.WaitForAssertion(() => Assert.Contains("A debt.", component.Markup, StringComparison.Ordinal));
+        await ClosingWindow.AssertNoRedrawFailedAsync(context);
+    }
+
     // --- fixtures -------------------------------------------------------------------
 
     private static IRenderedComponent<ReviewFolderDevbookPanel> RenderIn(BunitContext context, string folder, string selected, string alias = "backlog") =>

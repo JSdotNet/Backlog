@@ -304,6 +304,24 @@ public sealed class DomainViewDemoTests : IDisposable
         Assert.All(view.FindAll(DemoOption), option => Assert.Equal("false", option.GetAttribute("aria-pressed")));
     }
 
+    /// <summary>Another row can be drawn while the window closes, when the window's services can no
+    /// longer be asked for anything.</summary>
+    [Fact]
+    public async Task Another_row_still_offers_its_demos_once_the_windows_services_are_gone()
+    {
+        await using var harness = CreateHarness();
+        var window = new ClosingWindow();
+        window.Add(harness.Context.Services, DevbookChapterFileReader.Disk);
+        var view = RenderView(harness, "tasks/features.md");
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+
+        window.Close();
+        view.Render(parameters => parameters.Add(v => v.SelectedPath, "tasks/requirements.md"));
+
+        view.WaitForAssertion(() => Assert.Equal(2, view.FindAll(DemoOption).Count), Patience);
+        await ClosingWindow.AssertNoRedrawFailedAsync(harness.Context);
+    }
+
     /// <summary>Moved from a page with a demo to one without, the demo option goes
     /// with the page it belonged to rather than staying in the next one's group.</summary>
     [Theory]
