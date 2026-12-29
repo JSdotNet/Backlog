@@ -8,13 +8,13 @@
            Guidelines="@Rules">
 
     <Story Name="Desktop header navigation"
-           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the repository scope, the Calendar tab, the Sessions group, the other takeovers, then Devbook and Dev PCs behind a thin divider. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox is a standalone toggle that takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the other takeovers, but stays with the Inbox's own keys. The Brain chip is split: its word scopes, and the ↗ beside it, an IconButton that is never pressed, opens the Brain's one window or brings it forward and leaves the scope as it is. The ↗ is named by which of the two a press will do, and its name and tooltip change as that window opens or closes. The Brain's accent runs under both halves. Devbook, a button that opens one more window on every press, and Dev PCs, a link to the second app, end the row as quiet options: a trailing ↗ hidden from assistive technology, and no border until hovered. Goals leads the view switch: the goals are Work's, and the plans and tasks the other views read are what reach them. Sessions and Pull requests are one context's two lists, fused as the Sessions group. Goals is always offered, whether or not those two lists are. Insights stands loose.
+           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the repository scope, the Calendar tab, the Sessions group, the other takeovers, then Events, Devbook and Dev PCs behind a thin divider. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox is a standalone toggle that takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the other takeovers, but stays with the Inbox's own keys. The Brain chip is split: its word scopes, and the ↗ beside it, an IconButton that is never pressed, opens the Brain's one window or brings it forward and leaves the scope as it is. The ↗ is named by which of the two a press will do, and its name and tooltip change as that window opens or closes. The Brain's accent runs under both halves. Events, a button that opens its one window or brings it forward and whose tooltip says which, Devbook, a button that opens one more window on every press, and Dev PCs, a link to the second app, end the row as quiet options, never pressed: a trailing ↗ hidden from assistive technology, and no border until hovered. Goals leads the view switch: the goals are Work's, and the plans and tasks the other views read are what reach them. Sessions and Pull requests are one context's two lists, fused as the Sessions group. Goals is always offered, whether or not those two lists are. Insights stands loose.
 
 Each view and Sessions group option leads with a glyph from the library's Icons folder. The glyph is decorative and hidden from assistive technology, so each option's name is still its word.
 
 Every option that shows a surface here pops out too, so each carries a ⧉ Open in new window button. It hangs centred under its option, clear of the word, the glyph and the selected underline, and shows on hover and while anything in the item has focus — always, where nothing can hover. It is placed absolutely, so showing it never moves the header. Its name is Open <name> in a new window, and every press opens one more window and changes nothing here.
 
-The sample is live: pick a view, press the Inbox or a takeover, press a scope chip, or press Devbook or the ↗ beside Brain — the line under it says what the shell would do. Board lays the Tasks rows out in columns and Calendar by due date, on a month or a week as the calendar's Month | Week range says."
+The sample is live: pick a view, press the Inbox or a takeover, press a scope chip, or press Events, Devbook or the ↗ beside Brain — the line under it says what the shell would do. Board lays the Tasks rows out in columns and Calendar by due date, on a month or a week as the calendar's Month | Week range says."
            Code="@HeaderCode">
         @* Each option stands in a header item beside its ⧉, drawn once by
            HeaderItem, as the shell's Home draws its own. *@
@@ -50,6 +50,7 @@ The sample is live: pick a view, press the Inbox or a takeover, press a scope ch
             </div>
             <div class="sb-header-nav__window-links">
                 <span class="sb-header-nav__window-divider" aria-hidden="true"></span>
+                <AppButton BaseClass="sb-header-nav__quiet" Variant="ButtonVariant.None" TestId="sb-events-window" title="@EventsTitle" OnClick="OpenEvents">Events<span aria-hidden="true">↗</span></AppButton>
                 <AppButton BaseClass="sb-header-nav__quiet" Variant="ButtonVariant.None" TestId="sb-devbook-window" title="Open a new Devbook window" OnClick="OpenDevbook">Devbook<span aria-hidden="true">↗</span></AppButton>
                 <AppButton BaseClass="sb-header-nav__quiet" Variant="ButtonVariant.None" TestId="sb-dev-pcs-link" title="Open Dev PCs, or its install page when it is not installed" Href="https://github.com/JSdotNet/Backlog/releases/latest">Dev PCs<span aria-hidden="true">↗</span></AppButton>
             </div>
@@ -217,7 +218,7 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
     }
 
     /// <summary>What the last press opened in a window, as the line under the sample says it:
-    /// a ⧉, the Devbook button or the Brain chip's ↗.</summary>
+    /// a ⧉, the Events or the Devbook button, or the Brain chip's ↗.</summary>
     private string? _opened;
 
     private void OpenDevbook() => _opened = "One more Devbook window opened, with no repository chosen";
@@ -241,6 +242,17 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
     private bool _brainOpen;
 
     private string BrainTitle => _brainOpen ? "Show the Brain window" : "Open the Brain";
+
+    private void OpenEvents()
+    {
+        _eventsOpen = true;
+        _opened = "The one Events window is in front";
+    }
+
+    /// <summary>Whether the sample's Events window is open; nothing here closes it.</summary>
+    private bool _eventsOpen;
+
+    private string EventsTitle => _eventsOpen ? "Show the Events window" : "Open Events";
 
     /// <summary>One header item: <paramref name="option"/> and the ⧉ that pops
     /// <paramref name="name"/> out. A press opens one more window and changes
@@ -371,6 +383,8 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
             </ButtonGroup>
             <div class="app-header__window-links">
                 <span class="app-header__window-divider" aria-hidden="true"></span>
+                @* only while the events feature is on *@
+                <AppButton BaseClass="header-group__option header-group__option--quiet" Variant="ButtonVariant.None" title="@EventsButtonTitle" data-opens-window OnClick="OpenEventsWindowAsync">Events<span class="header-group__leaves" aria-hidden="true"></span></AppButton>
                 <AppButton BaseClass="header-group__option header-group__option--quiet" Variant="ButtonVariant.None" data-opens-window OnClick="OpenDevbookWindowAsync">Devbook<span class="header-group__leaves" aria-hidden="true"></span></AppButton>
                 <DevPcsLink />
             </div>

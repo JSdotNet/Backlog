@@ -30,6 +30,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     /// carries them.</summary>
     internal const string PlanKey = "plan";
     internal const string EntryKey = "entry";
+    internal const string EventKey = "event";
     internal const string ChapterKey = "chapter";
     internal const string TabKey = "tab";
     internal const string ScopeKey = "scope";
@@ -45,8 +46,8 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         Destructive = false,
         OpenWorld = false)]
     [Description(
-        "Shows the person a Backlog surface — tasks, board, roadmap, devbook, brain and the rest the app offers — on a plan, "
-        + "an entry, a chapter, a tab of the Devbook or a Brain note. The Brain has one window, which asking again brings forward. "
+        "Shows the person a Backlog surface — tasks, board, roadmap, devbook, brain, events and the rest the app offers — on a plan, "
+        + "an entry, an event, a chapter, a tab of the Devbook or a Brain note. The Brain and Events have one window each, which asking again brings forward. "
         + "With target \"web\" it opens nothing: it answers a link to the surface's page, valid "
         + "for one load within 10 minutes, for the person or a browser pane to open. Only with target \"desktop\" does "
         + "it open a window on the person's screen; use that only when the person asked for a window. Both answers "
@@ -54,7 +55,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         + "digest. A web link's page stays open while it is used and asks for a new link after 8 idle hours. "
         + "A surface the app does not offer is refused with the ids it does.")]
     public async Task<WindowOpenedPayload> OpenAsync(
-        [Description("The surface's id, such as tasks, board, roadmap, devbook or brain.")]
+        [Description("The surface's id, such as tasks, board, roadmap, devbook, brain or events.")]
         string surface,
         [Description("desktop to open a native window now, or web to get a link and open nothing.")]
         string target,
@@ -62,6 +63,8 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         string? plan = null,
         [Description("Optional. An entry id, to open that entry in its editor.")]
         string? entry = null,
+        [Description("Optional, with events. An event's id, to open the Events window on that event.")]
+        string? @event = null,
         [Description("Optional. With devbook, a chapter's path, repository-relative; with brain, a note's path in the Brain.")]
         string? chapter = null,
         [Description("Optional, with devbook, instead of chapter. The id of a tab another part of the app adds to the Devbook, such as factory, to open the Devbook on.")]
@@ -73,7 +76,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         McpServer? server = null)
     {
         // An older id answers as the surface it opens now, its link included.
-        var given = Given(plan, entry, chapter, tab, scope);
+        var given = Given(plan, entry, @event, chapter, tab, scope);
         var request = catalog.Read(surface?.Trim() ?? string.Empty, given);
         var shown = Surface(request.SurfaceId);
         var kind = Target(target);
@@ -165,10 +168,10 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
 
     /// <summary>The query as the caller gave it, a key left out where a blank or nothing was
     /// given.</summary>
-    private static Dictionary<string, string> Given(string? plan, string? entry, string? chapter, string? tab, string? scope)
+    private static Dictionary<string, string> Given(string? plan, string? entry, string? @event, string? chapter, string? tab, string? scope)
     {
         var given = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (key, value) in new[] { (PlanKey, plan), (EntryKey, entry), (ChapterKey, chapter?.Replace('\\', '/')), (TabKey, tab), (ScopeKey, scope) })
+        foreach (var (key, value) in new[] { (PlanKey, plan), (EntryKey, entry), (EventKey, @event), (ChapterKey, chapter?.Replace('\\', '/')), (TabKey, tab), (ScopeKey, scope) })
         {
             if (!string.IsNullOrWhiteSpace(value)) given[key] = value.Trim();
         }
@@ -196,6 +199,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
 
         Add(surface, query, PlanKey, tag);
         Add(surface, query, EntryKey, given.GetValueOrDefault(EntryKey));
+        Add(surface, query, EventKey, given.GetValueOrDefault(EventKey));
         Add(surface, query, ChapterKey, given.GetValueOrDefault(ChapterKey));
         Add(surface, query, TabKey, given.GetValueOrDefault(TabKey));
 

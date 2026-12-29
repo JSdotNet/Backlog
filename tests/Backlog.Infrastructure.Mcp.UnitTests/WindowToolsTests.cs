@@ -130,6 +130,45 @@ public class WindowToolsTests
         Assert.Equal("brain", Assert.Single(host.Opened).SurfaceId);
     }
 
+    /// <summary>.devbook/domain/events/requirements.md#requirement-an-assistant-opens-the-events-window-on-an-event</summary>
+    [Fact]
+    public async Task An_event_is_named()
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var answer = await tools.OpenAsync("events", "desktop", @event: $" {NdcOslo} ");
+
+        Assert.True(answer.Opened);
+        Assert.Equal("Events is open in its window.", answer.Answer);
+        Assert.Equal($"backlog://window/events?event={NdcOslo}", answer.BacklogLink);
+        var (surfaceId, query) = Assert.Single(host.Opened);
+        Assert.Equal("events", surfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["event"] = NdcOslo }, query);
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-an-assistant-opens-the-events-window-on-an-event</summary>
+    [Theory]
+    [InlineData("tasks", "desktop")]
+    [InlineData("tasks", "web")]
+    [InlineData("board", "desktop")]
+    [InlineData("devbook", "desktop")]
+    [InlineData("brain", "desktop")]
+    public async Task An_event_is_named_for_another_surface(string surface, string target)
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync(surface, target, @event: NdcOslo));
+
+        Assert.Contains("window.event_not_accepted", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("does not take event", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(host.Opened);
+        Assert.Empty(host.Linked);
+    }
+
+    private const string NdcOslo = "5b0f8f0e-7d5c-4a3e-9a55-0d0f3e3c2b11";
+
     /// <summary>local ADR 0098 §4: the tab the older id adds is dropped, one the caller gave
     /// is refused.</summary>
     [Fact]
@@ -202,7 +241,7 @@ public class WindowToolsTests
             var refusal = await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync(surface, target));
 
             Assert.Contains("not available", refusal.Message, StringComparison.Ordinal);
-            Assert.Contains("Available: tasks, board, devbook, brain", refusal.Message, StringComparison.Ordinal);
+            Assert.Contains("Available: tasks, board, devbook, brain, events", refusal.Message, StringComparison.Ordinal);
         }
 
         Assert.Empty(host.Opened);

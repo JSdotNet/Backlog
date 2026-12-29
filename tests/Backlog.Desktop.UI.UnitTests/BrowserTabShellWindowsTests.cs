@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Modules.Events.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -64,6 +65,28 @@ public sealed class BrowserTabShellWindowsTests
         var call = Assert.Single(context.JSInterop.Invocations);
         Assert.Equal("backlogShellWindow.openNamed", call.Identifier);
         Assert.Equal([path, "backlog-brain", asksForANote], call.Arguments);
+    }
+
+    /// <summary>Asked for without an event the tab stays as it is; on one it must show it.</summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-there-is-one-events-window</remarks>
+    [Theory]
+    [InlineData(null, "/window/events", false)]
+    [InlineData("5b0f8f0e-7d5c-4a3e-9a55-0d0f3e3c2b11", "/window/events?event=5b0f8f0e-7d5c-4a3e-9a55-0d0f3e3c2b11", true)]
+    public async Task Events_opens_in_its_one_named_tab(string? @event, string path, bool asksForAnEvent)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
+        using var services = new ServiceCollection().AddEventsSurface().BuildServiceProvider();
+        var features = new StubFeatureSettings(true);
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new SurfaceCatalog(services.GetServices<ShellSurface>(), features));
+        var query = new Dictionary<string, string>();
+        if (@event is not null) query["event"] = @event;
+
+        Assert.True(await windows.OpenAsync("events", query));
+
+        var call = Assert.Single(context.JSInterop.Invocations);
+        Assert.Equal("backlogShellWindow.openNamed", call.Identifier);
+        Assert.Equal([path, "backlog-events", asksForAnEvent], call.Arguments);
     }
 
     [Fact]

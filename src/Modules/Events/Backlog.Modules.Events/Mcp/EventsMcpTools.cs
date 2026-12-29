@@ -12,7 +12,7 @@ public static class EventsMcpTools
 {
     /// <summary>The notice an event write raises.</summary>
     public const string EventsPaneChanged =
-        "EventsDesktopState.Changed, held on IKnowledgeEventChangeNotice: the Events pane, in the main window and popped out";
+        "EventsDesktopState.Changed, held on IKnowledgeEventChangeNotice: the Events pane, in its one window";
 
     /// <summary>
     /// <c>add_knowledge_event</c>, behind <c>events</c> — the one key Events owns, which

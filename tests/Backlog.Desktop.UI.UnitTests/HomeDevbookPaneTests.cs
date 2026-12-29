@@ -89,6 +89,92 @@ public sealed class HomeDevbookPaneTests
         component.WaitForAssertion(() => AssertTheBrainButtonReads("Open the Brain", component));
     }
 
+    /// <summary>.devbook/domain/events/requirements.md#requirement-the-events-button-opens-the-events-window</summary>
+    [Fact]
+    public async Task Pressed_while_the_Events_window_is_open()
+    {
+        // Given: the main window shows the Board, and its button opened the Events window.
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness(events: true);
+        var component = RenderBoard(harness, windows);
+        await component.ClickAsync(EventsButton);
+
+        // When
+        await component.ClickAsync(EventsButton);
+
+        // Then: each press asked for the one Events window, on no event.
+        component.WaitForAssertion(() => Assert.Equal(["events", "events"], windows.Focused));
+        Assert.All(windows.Opened, opened => Assert.Empty(opened.Query));
+        Assert.Empty(component.FindAll("[data-testid='events-surface']"));
+        AssertTheBoardStays(component);
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-the-events-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Events_window_opens()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness(events: true);
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Open Events", component.Find(EventsButton).GetAttribute("title"));
+
+        windows.SetOpen("events", true);
+
+        component.WaitForAssertion(() => Assert.Equal("Show the Events window", component.Find(EventsButton).GetAttribute("title")));
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-the-events-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Events_window_closes()
+    {
+        var windows = new RecordingShellWindows();
+        windows.SetOpen("events", true);
+        await using var harness = CreateHarness(events: true);
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Show the Events window", component.Find(EventsButton).GetAttribute("title"));
+
+        windows.SetOpen("events", false);
+
+        component.WaitForAssertion(() => Assert.Equal("Open Events", component.Find(EventsButton).GetAttribute("title")));
+    }
+
+    /// <summary>A quiet option that leaves this window, before Devbook, and never a toggle or a pop-out.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
+    [Fact]
+    public async Task The_events_button_is_a_quiet_option_that_is_never_pressed()
+    {
+        var windows = new RecordingShellWindows();
+        windows.SetOpen("events", true);
+        await using var harness = CreateHarness(events: true);
+
+        var component = RenderBoard(harness, windows);
+
+        var button = component.Find(EventsButton);
+        Assert.Equal("BUTTON", button.TagName);
+        Assert.StartsWith("Events", button.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Contains("header-group__option--quiet", button.ClassList);
+        Assert.NotNull(button.QuerySelector(".header-group__leaves[aria-hidden='true']"));
+        Assert.NotNull(button.QuerySelector("[data-testid='events-feature-status']"));
+        Assert.False(button.HasAttribute("aria-pressed"));
+        Assert.Null(button.Closest(".header-surface-item"));
+        Assert.Empty(component.FindAll("[data-testid='events-pop-out'], [data-testid='events-pane-option']"));
+        Assert.Equal(
+            [null, "events-window-button", "devbook-window-button", "dev-pcs-link"],
+            component.Find("[data-testid='window-links']").Children.Select(child => child.GetAttribute("data-testid")));
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-the-pane-is-withdrawn-while-the-area-is-off</summary>
+    [Fact]
+    public async Task With_events_off_the_header_has_no_events_button()
+    {
+        await using var harness = CreateHarness(events: false);
+
+        var component = RenderBoard(harness, new RecordingShellWindows());
+
+        Assert.NotNull(component.Find(DevbookButton));
+        Assert.Empty(component.FindAll(EventsButton));
+    }
+
     /// <summary>The ↗ beside the Brain chip leaves the scope as it was, and the chip opens no window.</summary>
     /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brain-button-opens-the-brain-window</remarks>
     [Fact]
@@ -167,6 +253,8 @@ public sealed class HomeDevbookPaneTests
 
     private const string BrainButton = "[data-testid='brain-window-button']";
 
+    private const string EventsButton = "[data-testid='events-window-button']";
+
     /// <summary>Both the tooltip and the accessible name read <paramref name="expected"/>.</summary>
     private static void AssertTheBrainButtonReads(string expected, IRenderedComponent<Home> component)
     {
@@ -193,14 +281,14 @@ public sealed class HomeDevbookPaneTests
         Assert.Empty(component.FindAll("[data-testid='devbook-stack']"));
     }
 
-    /// <summary>Pressing either button takes the focus out of the open entry, which otherwise
+    /// <summary>Pressing any of the buttons takes the focus out of the open entry, which otherwise
     /// closes it. The stand-in for <c>backlogFocusOutside</c> answers for the pressed control
     /// against the rendered page, so the selectors the pane sends decide.</summary>
     /// <remarks>.devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain</remarks>
     [Fact]
-    public async Task Pressing_Devbook_or_Brain_beside_an_open_entry_keeps_it_open()
+    public async Task Pressing_Devbook_Brain_or_Events_beside_an_open_entry_keeps_it_open()
     {
-        await using var harness = CreateHarness();
+        await using var harness = CreateHarness(events: true);
         harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
         harness.Context.Services.AddSingleton<IShellWindows>(new RecordingShellWindows());
         var component = harness.Context.Render<Home>();
@@ -221,7 +309,7 @@ public sealed class HomeDevbookPaneTests
         harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", FocusIsOutside).SetResult(true);
         harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", invocation => !FocusIsOutside(invocation)).SetResult(false);
 
-        foreach (var button in new[] { DevbookButton, BrainButton })
+        foreach (var button in new[] { DevbookButton, BrainButton, EventsButton })
         {
             await FocusOutToAsync(button);
             await component.ClickAsync(button);
@@ -305,7 +393,7 @@ public sealed class HomeDevbookPaneTests
 
     private const string ReferenceChip = "[data-testid='entry-devbook-reference'] button.devbook-chip__label";
 
-    private static Harness CreateHarness()
+    private static Harness CreateHarness(bool events = false)
     {
         var temp = new TemporaryDirectory("backlog-home-tests");
         var root = temp.Path;
@@ -314,6 +402,7 @@ public sealed class HomeDevbookPaneTests
         var featureSettings = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
 
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
+        _ = featureSettings.SetEnabled("events", events);
 
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);

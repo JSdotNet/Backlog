@@ -39,7 +39,7 @@ public sealed class TakeoverSurfaceRegistrationTests
     };
 
     [Fact]
-    public void Only_the_devbook_and_the_brain_are_served_into_their_windows()
+    public void Only_the_devbook_the_brain_and_events_are_served_into_their_windows()
     {
         var served = new ServiceCollection().AddShellSurfaces()
             .Select(descriptor => descriptor.ImplementationInstance)
@@ -49,7 +49,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             .Select(surface => surface.Id)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["brain", "devbook"], served);
+        Assert.Equal(["brain", "devbook", "events"], served);
     }
 
     [Theory]

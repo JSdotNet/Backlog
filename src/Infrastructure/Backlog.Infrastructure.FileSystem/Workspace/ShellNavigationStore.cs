@@ -60,7 +60,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// The surface names a file from before local ADR 0098 holds — the members of the
     /// retired <c>WorkspaceSurface</c> enum — each with the takeover's surface id it reads
     /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all. So
-    /// does the Devbook, by its name and by its id: it opens only in windows (§3 and §4).
+    /// do the Devbook, by its name and by its id, and Events: they open only in windows (§3 and §4).
     /// <c>Roadmap</c> is not here: it was a takeover once and reads as the Roadmap view
     /// over the workspace. Exact names only: the enum's members were written as spelled.
     /// </summary>
@@ -76,6 +76,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
             [InboxName] = InboxId,
             [DevbookName] = null,
             [DevbookId] = null,
+            [EventsId] = null,
             ["Notifications"] = "notifications",
             ["Atlas"] = "atlas",
         };
@@ -94,9 +95,10 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// workspace. Now nothing is written for it.</summary>
     private const string WorkspaceSurfaceName = "Workspace";
 
-    /// <summary>The Inbox's and the Devbook's surface ids (local ADR 0098 §4).</summary>
+    /// <summary>The Inbox's, the Devbook's and Events' surface ids (local ADR 0098 §4).</summary>
     private const string InboxId = "inbox";
     private const string DevbookId = "devbook";
+    private const string EventsId = "events";
 
     /// <summary>The Insights surface's id, and the id it was stored under while the
     /// module was named Dashboard (local ADR 0085 §4): a file written before the

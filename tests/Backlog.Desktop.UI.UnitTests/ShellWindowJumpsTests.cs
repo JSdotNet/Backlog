@@ -235,6 +235,70 @@ public sealed class ShellWindowJumpsTests
         Assert.Null(host.Said);
     }
 
+    /// <summary>The Events window is never turned: nothing but the main window is asked for.</summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-the-events-window-stays-on-its-event-after-a-link</remarks>
+    [Fact]
+    public async Task A_task_followed_from_an_event()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("events", true);
+        host.AttachMainWindow();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("events", "tasks", ("entry", "42")));
+
+        var asked = Assert.Single(host.Asked);
+        Assert.Equal(("tasks", "42"), (asked.SurfaceId, asked.Value("entry")));
+        Assert.Equal(["main"], host.Windows.Calls);
+        Assert.Null(host.Said);
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-the-events-window-stays-on-its-event-after-a-link</summary>
+    [Fact]
+    public async Task A_Talk_note_followed_from_an_event()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("events", true);
+        host.AttachMainWindow();
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("events", "inbox", ("item", "7")));
+
+        var asked = Assert.Single(host.Asked);
+        Assert.Equal(("inbox", "7"), (asked.SurfaceId, asked.Value("item")));
+        Assert.Equal(["main"], host.Windows.Calls);
+        Assert.Null(host.Said);
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-there-is-one-events-window</summary>
+    [Fact]
+    public async Task Asked_for_again_without_an_event()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("events", true);
+        await host.FollowAsync(null, "events", ("event", Techorama));
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync(null, "events"));
+
+        Assert.Equal(["events", "events"], host.Windows.Focused);
+        Assert.Empty(host.Windows.Opened[^1].Query);
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-there-is-one-events-window</summary>
+    [Fact]
+    public async Task Asked_for_again_on_an_event()
+    {
+        await using var host = new Host();
+        _ = host.Features.SetEnabled("events", true);
+        await host.FollowAsync(null, "events", ("event", Techorama));
+
+        Assert.Equal(ShellWindowJump.Elsewhere, await host.FollowAsync("tasks", "events", ("event", NdcOslo)));
+
+        Assert.Equal(["events", "events"], host.Windows.Focused);
+        Assert.Equal([new("event", NdcOslo)], host.Windows.Opened[^1].Query);
+    }
+
+    private const string Techorama = "2f7a1f34-5a0f-4d0e-8a6e-6c1f3f1a7b01";
+    private const string NdcOslo = "5b0f8f0e-7d5c-4a3e-9a55-0d0f3e3c2b11";
+
     [Fact]
     public async Task In_a_browser_tab_the_main_window_shows_the_task_and_the_brain_tab_says_so()
     {
