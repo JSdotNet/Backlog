@@ -1,0 +1,20 @@
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[202]
+[desktop-web-harness]       Invoking instance method 'DispatchEventAsync' on instance '1' with callback id '17'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.RemoteJSRuntime[5]
+[desktop-web-harness]       Invocation of 'DispatchEventAsync' on reference '1' with callback id '17' completed successfully.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[202]
+[desktop-web-harness]       Invoking instance method 'DispatchEventAsync' on instance '1' with callback id '18'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.RemoteJSRuntime[5]
+[desktop-web-harness]       Invocation of 'DispatchEventAsync' on reference '1' with callback id '18' completed successfully.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[202]
+[desktop-web-harness]       Invoking instance method 'DispatchEventAsync' on instance '1' with callback id '19'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[103]
+[desktop-web-harness]       Disposing circuit 'ZJ1s8VNkl2P5a51diokH5DPjzp_hCl5pLqyO_6u442E' started.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.RemoteJSRuntime[5]
+[desktop-web-harness]       Invocation of 'DispatchEventAsync' on reference '1' with callback id '19' completed successfully.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[108]
+[desktop-web-harness]       Circuit id 'ZJ1s8VNkl2P5a51diokH5DPjzp_hCl5pLqyO_6u442E' disconnected from connection 'lmeaHTFdCIrDVyKWF8jceg'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[109]
+[desktop-web-harness]       Closing circuit with id 'ZJ1s8VNkl2P5a51diokH5DPjzp_hCl5pLqyO_6u442E'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[104]
+[desktop-web-harness]       Disposing circuit 'ZJ1s8VNkl2P5a51diokH5DPjzp_hCl5pLqyO_6u442E' succeeded.

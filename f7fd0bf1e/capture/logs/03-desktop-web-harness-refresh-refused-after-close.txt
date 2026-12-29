@@ -1,0 +1,32 @@
+[desktop-web-harness] info: Polly[3]
+[desktop-web-harness]       Execution attempt. Source: 'GitHub-standard//Standard-Retry', Operation Key: '', Result: '404', Handled: 'False', Attempt: '0', 
+[desktop-web-harness] info: Polly[2]
+[desktop-web-harness]       Resilience pipeline executed. Source: 'GitHub-standard/', Operation Key: '', Result: '404', Execution Time: 196,8898ms
+[desktop-web-harness] info: System.Net.Http.HttpClient.GitHub.LogicalHandler[101]
+[desktop-web-harness]       End processing HTTP request after 197.2226ms - 404
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.RemoteJSRuntime[5]
+[desktop-web-harness]       Invocation of 'DispatchEventAsync' on reference '1' with callback id '38' completed successfully.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[202]
+[desktop-web-harness]       Invoking instance method 'DispatchEventAsync' on instance '1' with callback id '39'.
+[desktop-web-harness] info: System.Net.Http.HttpClient.GitHub.LogicalHandler[100]
+[desktop-web-harness]       Start processing HTTP request GET https://api.github.com/repos/JSdotNet/qa-scratch-none
+[desktop-web-harness] info: System.Net.Http.HttpClient.GitHub.ClientHandler[100]
+[desktop-web-harness]       Sending HTTP request GET https://api.github.com/repos/JSdotNet/qa-scratch-none
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[103]
+[desktop-web-harness]       Disposing circuit 'A52F4Ahzbs8Dn7z23a5tUfyKfaXM_KoYMNSVB2RQxs4' started.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[108]
+[desktop-web-harness]       Circuit id 'A52F4Ahzbs8Dn7z23a5tUfyKfaXM_KoYMNSVB2RQxs4' disconnected from connection 'OAl5gECMBQopgElFpXuLwQ'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[109]
+[desktop-web-harness]       Closing circuit with id 'A52F4Ahzbs8Dn7z23a5tUfyKfaXM_KoYMNSVB2RQxs4'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[104]
+[desktop-web-harness]       Disposing circuit 'A52F4Ahzbs8Dn7z23a5tUfyKfaXM_KoYMNSVB2RQxs4' succeeded.
+[desktop-web-harness] info: System.Net.Http.HttpClient.GitHub.ClientHandler[101]
+[desktop-web-harness]       Received HTTP response headers after 206.7161ms - 404
+[desktop-web-harness] info: Polly[3]
+[desktop-web-harness]       Execution attempt. Source: 'GitHub-standard//Standard-Retry', Operation Key: '', Result: '404', Handled: 'False', Attempt: '0', 
+[desktop-web-harness] info: Polly[2]
+[desktop-web-harness]       Resilience pipeline executed. Source: 'GitHub-standard/', Operation Key: '', Result: '404', Execution Time: 206,7915ms
+[desktop-web-harness] info: System.Net.Http.HttpClient.GitHub.LogicalHandler[101]
+[desktop-web-harness]       End processing HTTP request after 206.8424ms - 404
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.RemoteJSRuntime[5]
+[desktop-web-harness]       Invocation of 'DispatchEventAsync' on reference '1' with callback id '39' completed successfully.

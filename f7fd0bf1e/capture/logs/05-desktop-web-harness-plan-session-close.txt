@@ -1,0 +1,12 @@
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[202]
+[desktop-web-harness]       Invoking instance method 'DispatchEventAsync' on instance '1' with callback id '20'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[103]
+[desktop-web-harness]       Disposing circuit 'NIfcsY_pZ1GaHiY2YU49Er9HkjomuyJ48xNiiuzQhCw' started.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.RemoteJSRuntime[5]
+[desktop-web-harness]       Invocation of 'DispatchEventAsync' on reference '1' with callback id '20' completed successfully.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[108]
+[desktop-web-harness]       Circuit id 'NIfcsY_pZ1GaHiY2YU49Er9HkjomuyJ48xNiiuzQhCw' disconnected from connection 'c7zgY88r8n4-eIH7p83AsQ'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[109]
+[desktop-web-harness]       Closing circuit with id 'NIfcsY_pZ1GaHiY2YU49Er9HkjomuyJ48xNiiuzQhCw'.
+[desktop-web-harness] dbug: Microsoft.AspNetCore.Components.Server.Circuits.CircuitHost[104]
+[desktop-web-harness]       Disposing circuit 'NIfcsY_pZ1GaHiY2YU49Er9HkjomuyJ48xNiiuzQhCw' succeeded.
