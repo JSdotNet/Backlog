@@ -9,9 +9,13 @@ code: [src/Modules/DevPc]
 ```
 
 Dev PC Management sets up the PC it runs on and keeps it up to date. It is the context of
-**Dev PCs**, a second app in this repository beside Backlog
-([ADR 0103](../../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)), and runs
-without Backlog. Inside it:
+**Dev PCs**, one window in Backlog that a button in the header opens
+([ADR 0103](../../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)).
+
+> **Not built yet:** today Dev PCs is a second app beside Backlog and runs without it. Each opens
+> the other through a link, and they share nothing else.
+
+Inside it:
 
 - the [tool catalog](features.md#copilot-tool-catalog): the plugins, marketplaces, MCP
   servers, applications and scripts a development PC should have, from one tool list with its
@@ -21,7 +25,7 @@ without Backlog. Inside it:
 - checking, updating, enabling and disabling each tool on this PC;
 - [disk space](features.md#disk-space) on this PC, and the worktrees that can go.
 
-The app reads the list from the `main` branch on GitHub, keeps the last copy it read for
+Dev PCs reads the list from the `main` branch on GitHub, keeps the last copy it read for
 offline use, and edits it only in a local checkout a setting names. Its settings live in
 `%LOCALAPPDATA%\DevPCs\settings.json`, with the per-PC choices, the herdr account folders and
 the last run beside it, so it needs no machine identity.
@@ -34,8 +38,7 @@ Outside it:
   worked where" is a different question in a different language from "how is this PC
   configured", so nothing here holds session state.
 - Backlog's own `backlog` MCP registration and its question hooks: Backlog writes them from its
-  own Settings (local ADR 0094 §10, amended). Backlog opens Dev PCs through a `devpcs://` link,
-  and Dev PCs opens Backlog through `backlog://open`; the two share nothing else.
+  own Settings (local ADR 0094 §10, amended).
 
 It has no journey: the backlog works without it, and an end-to-end run cannot install on a real
 machine, so its requirements are proved below the end-to-end level.
@@ -46,6 +49,8 @@ Each read and write of a tool or the catalog that the Tool list page, the Overvi
 
 ## Over MCP
 
-Today this context has no tool group on Backlog's [MCP channel](../../architecture/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Dev PCs checks the MCP servers the [tool catalog](features.md#copilot-tool-catalog) names for this machine.
+An AI session works with the tool list through six tools, a group on Backlog's [MCP channel](../../architecture/05-building-block-view.md#mcp-channel). Three read: the entries per kind and per host, this PC's status, and a step's output. Three add, change or remove an entry. [ADR 0103 §6](../../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#6-its-tools-on-backlogs-mcp-server) names them with their scopes.
 
-Dev PCs runs an MCP server of its own while it is open, on its own port and without Backlog (ADR 0103 §6). An AI session can list the entries per kind and per host, read this PC's status and a step's output, and add, change or remove a list entry under the rules the screens follow. Starting an install, an update or a setup step stays a click in the app. Dev PCs registers this server with Claude from its own settings.
+An edit follows the rules the screens follow. Starting an install, an update or a setup step stays a click in the window. [ADR 0093 §11](../../architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#11-scopes-decide-who-may-call-a-tool-that-is-switched-on) says which agents hold each scope.
+
+> **Not built yet:** today this context has no group on Backlog's server. Dev PCs runs an MCP server of its own while it is open, on its own port, and registers it with Claude from its own settings.

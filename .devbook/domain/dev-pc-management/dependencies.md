@@ -23,7 +23,7 @@ related: [.devbook/architecture/08-crosscutting-concepts.md#published-languages,
 
 ## Notes
 
-- This context depends on no other bounded context, so Dev PCs can run without Backlog
+- This context depends on no other bounded context, although Dev PCs is a window in Backlog
   ([ADR 0103](../../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)). An
   architecture test holds its module to its own contracts and the shared kernel.
 - Dev PC Management owns the team tool baseline: its

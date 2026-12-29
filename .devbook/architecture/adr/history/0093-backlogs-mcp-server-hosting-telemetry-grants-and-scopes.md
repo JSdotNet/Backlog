@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-28 | §7, §11: the six Dev PCs tools are a group on this server, under `devpcs:read` for every agent and `devpcs:write` for coding agents. §10: the delivery grant holds both. §3: Backlog removes the `dev-pcs` server registration. | Dev PCs becomes one window in Backlog (ADR 0103), so it needs no server of its own. |
 | 2026-12-28 | §11: `import_plan` needs `work:write`, an exception to bulk changes under `work:admin`. | The person: agents write plans, and one call is bounded to its plans, deletes nothing and can be restored whole. |
 | 2026-12-24 | §16 loses its exception: the VS Code extension, which kept a stored credential, is gone. | The person dropped the IDE channel. |
 | 2026-12-24 | §11: git places a worktree with no run recorded and no session naming a repository, for `list_runs` and `get_run`. | [PR #2918](https://github.com/JSdotNet/Backlog/pull/2918): a herdr worktree lies outside the registered clone, so a project manager was refused its own quiet worktrees. |
