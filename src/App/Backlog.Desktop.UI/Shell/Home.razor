@@ -4,6 +4,7 @@
 @using Backlog.Modules.Inbox.Contracts.DataTransferObjects
 @using Backlog.SharedKernel
 @using Backlog.Modules.Devbook.Contracts
+@using Backlog.Modules.Events.Contracts
 @using Backlog.Modules.Work.Contracts.Goals
 @using Backlog.UI.Components.Markdown
 @using Microsoft.AspNetCore.Components.Sections
@@ -29,7 +30,7 @@
 
     It holds this screen's own controls: the repository scope, the view switch,
     the takeover toggles, the surfaces they choose between, and the controls that open
-    the Devbook, the Brain and Dev PCs in windows of their own; the window-wide ones are
+    the Devbook, the Brain, Events and Dev PCs in windows of their own; the window-wide ones are
     AppFooter's. The wrapper keeps the `.shell` class because every layout rule in app.css is written against it.
 
     Exactly one surface renders: the workspace — the main view the view switch
@@ -438,6 +439,22 @@
                data-opens-window as on the ↗ beside the Brain chip. *@
             <div class="app-header__window-links" data-testid="window-links">
                 <span class="app-header__window-divider" aria-hidden="true"></span>
+                @if (Catalog.TryGet(EventsSurfaceId, out _))
+                {
+                    <AppButton BaseClass="header-group__option header-group__option--quiet"
+                               Variant="ButtonVariant.None"
+                               id="events-window-button"
+                               TestId="events-window-button"
+                               title="@EventsButtonTitle"
+                               data-opens-window
+                               OnClick="OpenEventsWindowAsync">
+                        Events
+                        <FeatureStatusBadge Status="@FeatureStatusSlug(EventsFeatures.Events)"
+                                            Title="@FeatureStatusTitle(EventsFeatures.Events)"
+                                            TestId="events-feature-status" />
+                        <span class="header-group__leaves" aria-hidden="true"></span>
+                    </AppButton>
+                }
                 <AppButton BaseClass="header-group__option header-group__option--quiet"
                            Variant="ButtonVariant.None"
                            id="devbook-window-button"
@@ -860,13 +877,14 @@
     private const string InboxSurfaceId = Backlog.Modules.Inbox.UI.InboxSurfaceRegistration.SurfaceId;
     private const string SessionsSurfaceId = Backlog.Modules.Sessions.UI.SessionsSurfaceRegistration.SurfaceId;
     private const string PullRequestsSurfaceId = Backlog.Modules.Sessions.UI.SessionsSurfaceRegistration.PullRequestsSurfaceId;
+    private const string EventsSurfaceId = Backlog.Modules.Events.UI.EventsSurfaceRegistration.SurfaceId;
     private const string InsightsSurfaceId = Backlog.Modules.Insights.UI.Extensions.InsightsSurfaceRegistration.SurfaceId;
     private const string NotificationsSurfaceId = NotificationsSurfaceRegistration.SurfaceId;
     private const string AtlasSurfaceId = global::Backlog.Desktop.UI.Devbook.Extensions.AtlasSurfaceRegistration.SurfaceId;
     private const string WeeklyReviewSurfaceId = Backlog.Modules.Work.UI.Goals.WeeklyReview.WeeklyReviewSurfaceRegistration.SurfaceId;
 
     /// <summary>The takeovers the header places itself — each in its group, with its
-    /// glyph and its fold tier. Any other takeover the catalog offers is drawn after
+    /// glyph and its fold tier. Any other takeover the main window can show is drawn after
     /// the Calendar, without a shell edit.</summary>
     private static readonly HashSet<string> PlacedTakeovers = new(StringComparer.Ordinal)
     {
@@ -879,8 +897,8 @@
 
     /// <summary>
     /// Whether this window offers a takeover: the catalog offers it in the takeover
-    /// group — registered, its flag on — the main window may show it at all, which the
-    /// Devbook's and the Brain's registrations refuse (local ADR 0098 §3), and the shell has
+    /// group — registered, its flag on — its registration lets the main window show it
+    /// (<see cref="ShellSurfaceWindow.ShowInMainWindow"/>, local ADR 0098 §3), and the shell has
     /// something for it to show: the notification centre only
     /// where the host composed the owner's centre, so a host without it offers no
     /// option rather than one that opens on nothing.
@@ -1375,6 +1393,10 @@
     /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-there-is-one-brain-window</remarks>
     private Task OpenBrainWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(BrainSurfaceRegistration.SurfaceId, NoQuery), from: null);
 
+    /// <summary>The Events button: the one Events window, opened or brought forward.</summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-there-is-one-events-window</remarks>
+    private Task OpenEventsWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(EventsSurfaceId, NoQuery), from: null);
+
     private void OnSurfaceKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape") CloseTakeover();
@@ -1438,6 +1460,11 @@
     /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brain-buttons-tooltip-says-whether-its-window-is-open</remarks>
     private string BrainButtonTitle =>
         _shellWindows?.IsOpen(BrainSurfaceRegistration.SurfaceId) == true ? "Show the Brain window" : "Open the Brain";
+
+    /// <summary>What a press on Events will do: its tooltip.</summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-the-events-buttons-tooltip-says-whether-its-window-is-open</remarks>
+    private string EventsButtonTitle =>
+        _shellWindows?.IsOpen(EventsSurfaceId) == true ? "Show the Events window" : "Open Events";
 
     /// <summary>The ⧉ button's name: what its press opens, named as the option is.</summary>
     private string PopOutName(ShellSurface surface) => $"Open {surface.Title} in a new window";

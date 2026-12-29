@@ -832,6 +832,20 @@ public sealed class ShellNavigationStoreTests
         Assert.Equal("board", store.LastView);
     }
 
+    /// <summary>.devbook/domain/events/requirements.md#requirement-a-remembered-events-screen-opens-the-last-main-view</summary>
+    [Fact]
+    public void An_events_surface_an_earlier_build_stored_reads_as_none()
+    {
+        using var temp = new TemporaryDirectory("backlog-shell-navigation-tests");
+        var path = temp.Combine("shell-navigation.json");
+        File.WriteAllText(path, """{ "lastSurface": "events", "lastView": "board" }""");
+
+        var store = new ShellNavigationStore(path);
+
+        Assert.Null(store.LastSurface);
+        Assert.Equal("board", store.LastView);
+    }
+
     /// <summary>
     /// The tools pane's tab and host filter are Dev PC Management's to keep, in its own file
     /// (local ADR 0103): this file holds neither, and a file that still carries them drops
@@ -1006,11 +1020,12 @@ public sealed class ShellNavigationStoreTests
     /// <summary>
     /// A file from before the atlas was a registered surface names it, and the
     /// takeover it was opened over, by the retired enum's members: each reads as its
-    /// surface id, the workspace, the Roadmap and the Devbook as no takeover at all.
+    /// surface id, the workspace, the Roadmap, the Devbook and Events as no takeover at all.
     /// </summary>
     [Theory]
     [InlineData("Devbook", null)]
     [InlineData("devbook", null)]
+    [InlineData("events", null)]
     [InlineData("PullRequests", "pull-requests")]
     [InlineData("Workspace", null)]
     [InlineData("Roadmap", null)]
@@ -1132,12 +1147,12 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>The map names exactly the retired enum's members but <c>Roadmap</c>,
     /// which the store reads as a view, plus <c>dashboard</c>, the Insights surface's id
-    /// before local ADR 0085 §4 renamed it, and <c>devbook</c>, no takeover since it opens
-    /// only in windows.</summary>
+    /// before local ADR 0085 §4 renamed it, and <c>devbook</c> and <c>events</c>, no
+    /// takeovers since they open only in windows.</summary>
     [Fact]
     public void The_retired_surface_names_are_the_retired_enum_members()
     {
-        string[] members = ["Workspace", "Tools", "Dashboard", "Sessions", "PullRequests", "Inbox", "Devbook", "Notifications", "Atlas", "dashboard", "devbook"];
+        string[] members = ["Workspace", "Tools", "Dashboard", "Sessions", "PullRequests", "Inbox", "Devbook", "Notifications", "Atlas", "dashboard", "devbook", "events"];
 
         Assert.Equal(members.Order(StringComparer.Ordinal), ShellNavigationStore.RetiredSurfaceNames.Keys.Order(StringComparer.Ordinal));
     }

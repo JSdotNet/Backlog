@@ -30,8 +30,6 @@ event on the map also shows its [Map number](domain.md#map-number).
 [An event added or changed elsewhere shows in an open pane](requirements.md#requirement-an-open-pane-shows-a-change-made-elsewhere),
 such as over MCP or through the To Event route.
 
-> **Not built yet:** today it takes over the main window, or pops out.
-
 ### Adding an event
 
 ```meta

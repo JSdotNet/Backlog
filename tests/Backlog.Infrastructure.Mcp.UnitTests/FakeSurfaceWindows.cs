@@ -42,8 +42,8 @@ internal sealed class FakeSurfaceWindows(bool nativeWindows = true, int? listene
     /// <summary>
     /// A catalog of the surfaces the desktop registers, with the keys each takes: Tasks,
     /// Board, the Roadmap behind <see cref="RoadmapFeature"/>, the Devbook, which the older id
-    /// <c>factory</c> opens on its tab, and the Brain, which has one window and is what the
-    /// Devbook with <c>scope=brain</c> reads as.
+    /// <c>factory</c> opens on its tab, the Brain, which has one window and is what the
+    /// Devbook with <c>scope=brain</c> reads as, and Events, which has one window too.
     /// </summary>
     public static SurfaceCatalog Catalog(FakeAppFeatureSettings? features = null) =>
         new(
@@ -53,6 +53,10 @@ internal sealed class FakeSurfaceWindows(bool nativeWindows = true, int? listene
                 new ShellSurface("roadmap", "Roadmap", ShellSurfaceGroup.View, 1, typeof(object), RoadmapFeature, ["plan"]),
                 new ShellSurface("devbook", "Devbook", ShellSurfaceGroup.Takeover, 0, typeof(object), QueryKeys: ["chapter", "tab", "scope", "request"]),
                 new ShellSurface("brain", "Brain", ShellSurfaceGroup.Takeover, 1, typeof(object), QueryKeys: ["chapter"])
+                {
+                    Window = new ShellSurfaceWindow(Single: true),
+                },
+                new ShellSurface("events", "Events", ShellSurfaceGroup.Takeover, 2, typeof(object), QueryKeys: ["event"])
                 {
                     Window = new ShellSurfaceWindow(Single: true),
                 },

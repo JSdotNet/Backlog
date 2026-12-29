@@ -10,12 +10,19 @@ using Backlog.Desktop.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Events;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Domain;
 using Backlog.SharedKernel;
+using Backlog.UI.Components.Feedback;
+
+using JSdotNet.Results;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.Playwright;
 
 namespace Backlog.HostComposition.UnitTests;
@@ -107,6 +114,8 @@ public sealed class SurfaceWindowPagesTests : IDisposable
     [InlineData("/_content/Backlog.UI.Components/components.css", "text/css")]
     [InlineData("/_framework/blazor.web.js", "text/javascript")]
     [InlineData("/_content/Backlog.UI.Components/lib/mermaid/mermaid.esm.min.mjs", "text/javascript")]
+    [InlineData("/_content/Backlog.UI.Components/lib/leaflet/leaflet.js", "text/javascript")]
+    [InlineData("/_content/Backlog.UI.Components/lib/leaflet/leaflet.css", "text/css")]
     public async Task The_files_the_page_loads_are_served(string path, string mediaType)
     {
         if (!OperatingSystem.IsWindows())
@@ -819,6 +828,142 @@ public sealed class SurfaceWindowPagesTests : IDisposable
         }
     }
 
+    /// <summary>The map's library, its tiles and its pins on a served page, and nothing raised when
+    /// the window closes.</summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-upcoming-events-on-the-map-are-numbered-in-date-order</remarks>
+    [Fact]
+    public async Task The_served_events_window_draws_the_map_with_its_numbered_pins()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync(compose: services => services.AddSingleton<IEventMapTiles>(new BlankTiles()));
+        SwitchEventsOn();
+        await SaveEventAsync(Guid.CreateVersion7(), "NDC Oslo", new DateOnly(2099, 6, 7), 59.9139, 10.7522);
+        await SaveEventAsync(Guid.CreateVersion7(), "Techorama Belgium", new DateOnly(2099, 5, 12), 51.2194, 4.4025);
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+
+        await page.GotoAsync($"{listener.Address}window/events?window={OpenWindow}&t={listener.Tokens.Mint()}");
+
+        await Assertions.Expect(page.GetByTestId("events-map")).ToHaveAttributeAsync("data-map-state", "ready");
+        await Assertions.Expect(page.Locator("[data-testid='events-map-pin'][aria-label*='Techorama Belgium'] .tile-map__label")).ToHaveTextAsync("1");
+        await Assertions.Expect(page.Locator("[data-testid='events-map-pin'][aria-label*='NDC Oslo'] .tile-map__label")).ToHaveTextAsync("2");
+
+        await page.GotoAsync("about:blank");
+        await Polling.WaitUntilAsync(() => Task.FromResult(_head.Attached.IsEmpty), within: Patience);
+        Assert.DoesNotContain(_log.Errors, error => error.Category.StartsWith("Microsoft.AspNetCore.Components", StringComparison.Ordinal));
+    }
+
+    /// <summary>.devbook/domain/events/requirements.md#requirement-the-map-says-when-it-has-no-key</summary>
+    [Fact]
+    public async Task The_served_events_window_says_when_the_map_has_no_key()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync();
+        SwitchEventsOn();
+        await SaveEventAsync(Guid.CreateVersion7(), "Techorama Belgium", new DateOnly(2099, 5, 12), 51.2194, 4.4025);
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+
+        await page.GotoAsync($"{listener.Address}window/events?window={OpenWindow}&t={listener.Tokens.Mint()}");
+
+        await Assertions.Expect(page.GetByTestId("events-map")).ToHaveAttributeAsync("data-map-state", "missing-source");
+        await Assertions.Expect(page.GetByTestId("events-map")).ToContainTextAsync("The map needs an Azure Maps key.");
+    }
+
+    /// <summary>The clock stands still, so the edit's own delay never ends and only the exit's
+    /// flush can have saved it. The app asks the same flush before it closes any window.</summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-edit-still-waiting-is-saved-when-the-app-exits</remarks>
+    [Fact]
+    public async Task Exit_right_after_typing()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        // Given: the Events window on "Techorama Belgium".
+        var stopped = new FakeTimeProvider(new DateTimeOffset(2099, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        using var listener = await StartAsync(compose: services => services.AddSingleton<TimeProvider>(stopped));
+        SwitchEventsOn();
+        var id = Guid.CreateVersion7();
+        await SaveEventAsync(id, "Techorama Belgium", new DateOnly(2099, 5, 12), 51.2194, 4.4025);
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{listener.Address}window/events?event={id}&window={OpenWindow}&t={listener.Tokens.Mint()}");
+        var title = page.GetByTestId("events-field-title").Locator("input");
+        await Assertions.Expect(title).ToHaveValueAsync("Techorama Belgium");
+
+        // When: the title is changed, the page has it, and the app exits.
+        await title.FillAsync("Techorama 2027");
+        await Assertions.Expect(page.GetByTestId("events-editor-save")).ToContainTextAsync("Saving");
+        Assert.Equal("Techorama Belgium", await TitleOfAsync(id));
+        await _provider!.GetRequiredService<PendingEdits>().FlushAllAsync(TimeSpan.FromSeconds(2)).WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        // Then
+        Assert.Equal("Techorama 2027", await TitleOfAsync(id));
+    }
+
+    private void SwitchEventsOn() =>
+        Assert.Null(_provider!.GetRequiredService<IAppFeatureSettings>().SetEnabled(EventsFeatures.Events, true));
+
+    private async Task<string?> TitleOfAsync(Guid id) =>
+        (await _provider!.GetRequiredService<IKnowledgeEventRepository>().GetAsync(id, TestContext.Current.CancellationToken))?.Title;
+
+    /// <summary>An event with a place already on the map, as an address looked up earlier leaves it.</summary>
+    private Task SaveEventAsync(Guid id, string title, DateOnly start, double latitude, double longitude) =>
+        _provider!.GetRequiredService<IKnowledgeEventRepository>().SaveAsync(
+            KnowledgeEvent.Restore(
+                id,
+                title,
+                series: null,
+                start: Value(EventDate.Create(start, time: null, utcOffset: null)),
+                end: null,
+                dateSource: DateSource.Typed,
+                place: Value(Place.Create(
+                    "Congress hall",
+                    online: false,
+                    Value(Address.Create("Main street 1", "1000", "Town", "BE")),
+                    AddressLookup.Placed,
+                    Value(MapPoint.Create(latitude, longitude)))),
+                link: null,
+                state: KnowledgeEventState.Going,
+                skipReason: null,
+                whatToLearn: null,
+                keyDates: [],
+                ticket: null,
+                cost: null,
+                notes: [],
+                tasks: [],
+                verdict: null),
+            TestContext.Current.CancellationToken);
+
+    private static T Value<T>(Result<T> result) => Assert.IsType<Ok<T>>(result.Value).Value;
+
+    /// <summary>One transparent pixel for every tile, in the address itself, so nothing is requested.</summary>
+    private sealed class BlankTiles : IEventMapTiles
+    {
+        public Task<EventMapTilesDto?> GetAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<EventMapTilesDto?>(new(
+                "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+                "Test tiles",
+                MinZoom: 2,
+                MaxZoom: 18));
+    }
+
     private static async Task<IBrowser> LaunchAsync(IPlaywright playwright)
     {
         try
@@ -856,9 +1001,10 @@ public sealed class SurfaceWindowPagesTests : IDisposable
     }
 
     [SupportedOSPlatform("windows")]
-    private async Task<Listener> StartAsync(TimeProvider? clock = null)
+    private async Task<Listener> StartAsync(TimeProvider? clock = null, Action<IServiceCollection>? compose = null)
     {
         var services = MauiDesktopCompositionTests.MauiShapedServices(_temp.Path);
+        compose?.Invoke(services);
         if (clock is not null)
         {
             Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.Replace(

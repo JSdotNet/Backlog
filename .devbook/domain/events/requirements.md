@@ -141,7 +141,7 @@ The system SHALL show a linked Brain note that is no longer at its path as missi
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Add_events_surface_registers_one_flagged_takeover_with_the_event_key_and_a_second_call_adds_nothing]
+tests: [integration:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Add_events_surface_registers_one_flagged_takeover_with_the_event_key_and_a_second_call_adds_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.With_events_off_the_header_has_no_events_button]
 ```
 
 The system SHALL show no Events pane while the `events` flag is off.
@@ -151,6 +151,147 @@ The system SHALL show no Events pane while the `events` flag is off.
 - **Given** the `events` flag is off
 - **When** the person opens the desktop shell
 - **Then** no Events pane is offered
+
+### Requirement: There is one Events window
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Add_events_surface_registers_one_flagged_takeover_with_the_event_key_and_a_second_call_adds_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.Asked_for_again_without_an_event, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.Asked_for_again_on_an_event, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.Events_opens_in_its_one_named_tab]
+```
+
+The system SHALL bring the open Events window forward when Events is asked for again, on the event asked for when one is named and unchanged otherwise.
+
+#### Scenario: Asked for again without an event
+
+- **Given** the Events window open on "Techorama Belgium"
+- **When** the person presses Events in the header
+- **Then** the same window comes forward, still on "Techorama Belgium"
+
+#### Scenario: Asked for again on an event
+
+- **Given** the Events window open on "Techorama Belgium"
+- **When** Events is asked for on "NDC Oslo"
+- **Then** the same window comes forward on "NDC Oslo"
+- **And** no second Events window opens
+
+### Requirement: The Events button opens the Events window
+
+```meta
+type: requirement
+related: [.devbook/domain/events/features.md#events-pane]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_Events_window_is_open]
+```
+
+The system SHALL open the Events window, or bring it forward, when the person presses Events in the header, and leave the main window as it was.
+
+#### Scenario: Pressed while the Events window is open
+
+- **Given** the main window on the Board and the Events window open
+- **When** the person presses Events
+- **Then** the Events window comes forward
+- **And** the main window still shows the Board
+
+### Requirement: The Events button's tooltip says whether its window is open
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Events_window_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Events_window_closes]
+```
+
+The system SHALL read "Show the Events window" on the Events button while that window is open, and "Open Events" otherwise.
+
+#### Scenario: The Events window opens
+
+- **Given** no Events window is open
+- **When** the Events window opens
+- **Then** the button's tooltip reads "Show the Events window"
+
+#### Scenario: The Events window closes
+
+- **Given** the Events window is open
+- **When** the person closes it
+- **Then** the button's tooltip reads "Open Events"
+
+### Requirement: The Events window stays on its event after a link
+
+```meta
+type: requirement
+related: [.devbook/domain/events/requirements.md#requirement-a-linked-note-opens-where-it-lives]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_task_followed_from_an_event, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_Talk_note_followed_from_an_event, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_brain_note_opens_in_the_one_brain_window]
+```
+
+The system SHALL open a task or a Talk note followed from the Events window in the main window, and keep the Events window on its event.
+
+#### Scenario: A task followed from an event
+
+- **Given** the Events window on an event with the prep task "Book the train"
+- **When** the person opens the task
+- **Then** the main window comes forward on "Book the train"
+- **And** the Events window still shows the event
+
+#### Scenario: A Talk note followed from an event
+
+- **Given** the Events window on an event linking the Talk note "Keynote: Aspire in production"
+- **When** the person opens the note
+- **Then** the main window comes forward with the Inbox on that note
+- **And** the Events window still shows the event
+
+### Requirement: A remembered Events screen opens the last main view
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Events_was_on_screen_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.An_events_surface_an_earlier_build_stored_reads_as_none]
+```
+
+The system SHALL reopen on the view last chosen, and report no error, when the last screen it stored is Events, which no longer shows in the main window.
+
+#### Scenario: Events was on screen last
+
+- **Given** an earlier Backlog was closed with Events over the Board
+- **When** the app reopens
+- **Then** the Board shows
+- **And** no error is shown
+
+### Requirement: An assistant opens the Events window on an event
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog]
+tests: [seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.An_event_is_named, seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.WindowToolsTests.An_event_is_named_for_another_surface]
+```
+
+The system SHALL open the Events window on the event an `open_window` call names, and refuse an event named for any other surface.
+
+#### Scenario: An event is named
+
+- **Given** the event "NDC Oslo"
+- **When** an assistant calls `open_window` for Events with that event's id
+- **Then** the Events window shows "NDC Oslo"
+
+#### Scenario: An event is named for another surface
+
+- **Given** the event "NDC Oslo"
+- **When** an assistant calls `open_window` for Tasks with that event's id
+- **Then** the call is refused as `window.event_not_accepted`
+- **And** no window opens
+
+### Requirement: An edit still waiting is saved when the app exits
+
+```meta
+type: requirement
+related: [.devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Quitting_writes_the_text_and_the_address_still_being_typed, integration:dotnet:Backlog.HostComposition.UnitTests.SurfaceWindowPagesTests.Exit_right_after_typing]
+```
+
+The system SHALL save an event's edit that has not been written yet when the person exits Backlog with the Events window open.
+
+#### Scenario: Exit right after typing
+
+- **Given** the Events window on "Techorama Belgium"
+- **When** the person changes the title to "Techorama 2027" and exits Backlog at once
+- **Then** the event reads "Techorama 2027" when Backlog opens again
 
 ### Requirement: An assistant adds an event in one write
 
@@ -226,7 +367,7 @@ The system SHALL show an event added or changed outside an open Events pane in t
 
 #### Scenario: Added over MCP while the pane is open
 
-- **Given** the Events pane open in a popped-out window
+- **Given** the Events window open
 - **When** an assistant adds "dotNET Friday, 27 November" over MCP
 - **Then** the pane lists it as Spotted, without a reload by hand
 
@@ -298,7 +439,7 @@ The system SHALL list the events in two sections whatever their state, Upcoming 
 ```meta
 type: requirement
 related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/domain.md#map-number]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.Upcoming_events_on_the_map_are_numbered_in_list_order, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.An_event_with_no_map_point_takes_no_number_and_the_next_one_on_the_map_follows_on, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.Past_and_skipped_events_on_the_map_are_unnumbered, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.An_upcoming_event_marked_attended_early_keeps_its_number, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Upcoming_events_on_the_map_are_numbered_in_date_order_on_rows_and_pins_and_past_ones_are_grey]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.Upcoming_events_on_the_map_are_numbered_in_list_order, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.An_event_with_no_map_point_takes_no_number_and_the_next_one_on_the_map_follows_on, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.Past_and_skipped_events_on_the_map_are_unnumbered, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneListTests.An_upcoming_event_marked_attended_early_keeps_its_number, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Upcoming_events_on_the_map_are_numbered_in_date_order_on_rows_and_pins_and_past_ones_are_grey, integration:dotnet:Backlog.HostComposition.UnitTests.SurfaceWindowPagesTests.The_served_events_window_draws_the_map_with_its_numbered_pins]
 ```
 
 The system SHALL number the upcoming events that have a map point and are not Skipped from 1 in list order, and show each number on both the event's row and its pin.
@@ -566,7 +707,7 @@ The system SHALL tell the person when Look up now gets no answer from the geocod
 ```meta
 type: requirement
 related: [.devbook/domain/events/features.md#events-map, .devbook/architecture/adr/0101-events-its-own-context-and-its-map.md]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_no_map_key_the_map_says_so_offers_settings_and_sends_nothing_and_the_list_still_opens_events, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_map_key_saved_or_cleared_in_another_window_shows_or_hides_the_map_of_an_open_pane, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.With_no_tile_source_the_map_says_so_and_loads_nothing, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.The_missing_source_note_offers_the_hosts_way_to_fix_it]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.With_no_map_key_the_map_says_so_offers_settings_and_sends_nothing_and_the_list_still_opens_events, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_map_key_saved_or_cleared_in_another_window_shows_or_hides_the_map_of_an_open_pane, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.With_no_tile_source_the_map_says_so_and_loads_nothing, integration:dotnet:Backlog.UI.Components.UnitTests.TileMapTests.The_missing_source_note_offers_the_hosts_way_to_fix_it, integration:dotnet:Backlog.HostComposition.UnitTests.SurfaceWindowPagesTests.The_served_events_window_says_when_the_map_has_no_key]
 ```
 
 The system SHALL show a note offering Settings in place of the map while no map key is saved, and keep the list and the editor working.
@@ -657,7 +798,7 @@ The system SHALL keep a saved cost as it was, and say a currency is needed, when
 ```meta
 type: requirement
 related: [.devbook/domain/events/features.md#linking-notes, .devbook/domain/events/domain.md#note-link]
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_opens_the_inbox_on_that_note, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_brain_note_opens_in_the_one_brain_window]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_opens_the_inbox_on_that_note, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_brain_note_opens_in_the_one_brain_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_Talk_note_followed_from_an_event]
 ```
 
 The system SHALL open a linked Brain note in the Brain window, and a linked Talk note in the Inbox on that note when the host has an Inbox.

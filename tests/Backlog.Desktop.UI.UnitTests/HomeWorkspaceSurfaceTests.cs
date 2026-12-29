@@ -614,6 +614,29 @@ public sealed class HomeWorkspaceSurfaceTests
         Assert.Empty(harness.Context.Services.GetRequiredService<ToastChannel>().Visible);
     }
 
+    /// <summary>.devbook/domain/events/requirements.md#requirement-a-remembered-events-screen-opens-the-last-main-view</summary>
+    [Fact]
+    public void Events_was_on_screen_last()
+    {
+        // Given: an earlier Backlog closed with Events over the Board.
+        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
+        var path = temp.Combine("shell", "shell-navigation.json");
+        WriteShellNavigation(path, """{ "lastSurface": "events", "lastView": "board" }""");
+        using var harness = CreateHarness(features => features.SetEnabled("events", true), new ShellNavigationStore(path));
+
+        // When: the app reopens.
+        var component = Render(harness);
+
+        // Then: the Board shows, and nothing is reported as failed.
+        component.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='task-board']"));
+            Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
+        });
+        Assert.Empty(component.FindAll("[data-testid='events-surface']"));
+        Assert.Empty(harness.Context.Services.GetRequiredService<ToastChannel>().Visible);
+    }
+
     /// <summary>
     /// The Inbox is remembered as the surface, like the other takeovers: a shell
     /// built over the file again — a relaunch — reopens on it, and leaving it is

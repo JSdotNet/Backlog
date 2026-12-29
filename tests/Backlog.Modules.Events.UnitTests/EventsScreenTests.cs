@@ -12,6 +12,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.JSInterop;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -1016,6 +1017,9 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         Assert.Equal(EventsFeatures.Events, surface.FeatureKey);
         Assert.Equal(["event"], surface.QueryKeys);
         Assert.Equal(typeof(EventsSurface), surface.Component);
+        Assert.Equal(
+            new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false, Served: true),
+            surface.Window);
     }
 
     // --- Saves made elsewhere: another window, the MCP server -----------------------------
@@ -1661,6 +1665,57 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         pane.WaitForAssertion(() => Assert.Contains(
             _context.JSInterop.Invocations,
             invocation => invocation.Identifier == "backlogFocus" && Equals(invocation.Arguments[0], venue)));
+    }
+
+    // --- A served window closed while the pane asks its page something ---------------------
+
+    [Fact]
+    public async Task An_address_left_as_the_window_closes_is_saved()
+    {
+        var id = await Dated("Techorama Belgium", new DateOnly(2027, 5, 18));
+        Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.SetPlaceAsync(id, new PlaceDto(null, false, new AddressDto(null, null, "Antwerpen", null)), Token)).Value);
+        await LookUpsSettledAsync();
+        var pane = RenderOn(id);
+        // With Look up now offered, the page is asked twice: about the address, then the button.
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-lookup-now']"));
+        _context.JSInterop.Setup<bool>("backlogFocusWithin", _ => true).SetException(new JSDisconnectedException("The window closed."));
+        pane.Find("[data-testid='events-field-town'] input").Input("Gent");
+
+        await pane.Find("[data-testid='events-field-town'] input").TriggerEventAsync("onfocusout", new FocusEventArgs());
+
+        pane.WaitForAssertion(() => Assert.Equal("Gent", Saved(id).Place!.Address!.Town));
+    }
+
+    [Fact]
+    public async Task Opening_the_add_row_as_the_window_closes_breaks_nothing()
+    {
+        await Add("Techorama Belgium");
+        var pane = RenderPane();
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-add-open']"));
+        _context.JSInterop.SetupVoid("backlogFocus", _ => true).SetException(new JSDisconnectedException("The window closed."));
+
+        await pane.Find("[data-testid='events-add-open']").ClickAsync(new MouseEventArgs());
+
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-add-title']"));
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+    }
+
+    [Fact]
+    public async Task An_address_placed_as_the_window_closes_breaks_nothing()
+    {
+        var id = await Dated("Techorama Belgium", new DateOnly(2027, 5, 18));
+        Assert.IsType<Ok<KnowledgeEventDto>>((await Pane.SetPlaceAsync(id, new PlaceDto(null, false, new AddressDto(null, null, "Antwerpen", null)), Token)).Value);
+        await LookUpsSettledAsync();
+        var pane = RenderOn(id);
+        pane.WaitForAssertion(() => pane.Find("[data-testid='events-lookup-now']"));
+        Geocoder.Places("Antwerpen", 51.22, 4.40);
+        _context.JSInterop.SetupVoid("backlogFocus", _ => true).SetException(new JSDisconnectedException("The window closed."));
+
+        await pane.Find("[data-testid='events-lookup-now']").ClickAsync(new MouseEventArgs());
+
+        pane.WaitForAssertion(() => Assert.Equal("On the map as 1.", Hint(pane)));
+        Assert.Contains(_context.JSInterop.Invocations, invocation => invocation.Identifier == "backlogFocus");
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
     }
 
     [Fact]

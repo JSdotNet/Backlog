@@ -20,9 +20,7 @@ point found is stored on the event.
 ```
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built behind the `events` switch,
-which still ships off and marked `DEV`. Not yet built is the decision of 2026-12-28, the pane's one
-window (§1). Today the pane is a takeover of the main window that also pops out into any number of
-windows, all drawn in process.
+which still ships off and marked `DEV`. The pane's one window, decided 2026-12-28, is built (§1).
 The context part was still proposed in ADR 0050, and this record takes it over as built; the
 pull request that lands it is where the person accepts it. A **local** decision; every bare ADR number below
 means the local one.

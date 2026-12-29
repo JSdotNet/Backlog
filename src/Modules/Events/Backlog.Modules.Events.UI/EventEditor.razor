@@ -948,7 +948,7 @@
         {
             left = !await Js.InvokeAsync<bool>("backlogFocusWithin", "#" + AddressId);
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
             left = true;
         }
@@ -969,7 +969,7 @@
         {
             return await Js.InvokeAsync<bool>("backlogFocusWithin", selector);
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
             return false;
         }
@@ -1124,7 +1124,7 @@
         {
             await Js.InvokeVoidAsync("backlogFocus", VenueId, false);
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
         }
     }

@@ -7,12 +7,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Events.UI;
 
 /// <summary>
-/// Puts the Events pane in the shell as a takeover-group <see cref="ShellSurface"/>
-/// (local ADR 0098 §2), offered behind <see cref="EventsFeatures.Events"/> (local ADR 0101 §6),
+/// Puts the Events pane in the shell as a takeover-group <see cref="ShellSurface"/> in one window
+/// of its own, never the main window's screen, offered behind <see cref="EventsFeatures.Events"/>,
 /// so with the area off nothing of it shows. It accepts <see cref="EventKey"/>, the event to
-/// open on (§6). The pane reads and writes through the window's <see cref="EventsDesktopState"/>, over
+/// open on. The pane reads and writes through the window's <see cref="EventsDesktopState"/>, over
 /// the handlers <c>AddEventsModule()</c> registers (<see cref="EventsDesktopHandlers"/>). Safe to call twice.
 /// </summary>
+/// <remarks>Decision: local ADR 0098 §2, local ADR 0098 §6 and local ADR 0101 §6</remarks>
 public static class EventsSurfaceRegistration
 {
     /// <summary>The pane's id: what a route, a tool and a link name.</summary>
@@ -21,8 +22,8 @@ public static class EventsSurfaceRegistration
     /// <summary>The query key naming the event the pane opens on.</summary>
     public const string EventKey = "event";
 
-    /// <summary>The pane's place among the takeovers: after the Devbook (20), before
-    /// Sessions (30), where the header draws it.</summary>
+    /// <summary>The pane's place in the catalog: after the Devbook and the Brain, before
+    /// Sessions (30).</summary>
     public const int Order = 25;
 
     public static IServiceCollection AddEventsSurface(this IServiceCollection services)
@@ -51,7 +52,10 @@ public static class EventsSurfaceRegistration
             Order,
             typeof(EventsSurface),
             EventsFeatures.Events,
-            [EventKey]));
+            [EventKey])
+        {
+            Window = new ShellSurfaceWindow(Single: true, RepositoryChips: false, ShowInMainWindow: false, Served: true),
+        });
 
         return services;
     }
