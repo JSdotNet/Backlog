@@ -59,7 +59,7 @@ public sealed class ShellCalendarViewPreferencesTests
         var store = new ShellNavigationStore(file.Path);
         var preferences = new ShellCalendarViewPreferences(store);
 
-        Assert.Equal("calendar", store.LastView);
+        Assert.Equal("tasks", store.LastView);
         Assert.Equal(CalendarRange.Week, preferences.Range);
         Assert.True(preferences.PlansShown);
         Assert.True(preferences.EventsShown);

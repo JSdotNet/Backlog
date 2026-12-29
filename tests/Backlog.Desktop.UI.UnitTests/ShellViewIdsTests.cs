@@ -6,15 +6,16 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The shell keeps its main view in <c>shell-navigation.json</c> as a surface id now
 /// (local ADR 0098 §4). A file written while the retired <c>ShellView</c> enum named the
 /// view holds the member's name — or <c>InProgress</c>, the Goals view's name before its
-/// rename (local ADR 0097 §9) — and still reopens on that view.
+/// rename (local ADR 0097 §9) — and still reopens on that view. The Calendar, which opens only in a window, reopens on Tasks.
 /// </summary>
 public sealed class ShellViewIdsTests
 {
-    /// <summary>Every name the retired enum ever stored, with the id it reads as.</summary>
+    /// <summary>Every name no longer in use, with the id it reads as.</summary>
     [Theory]
     [InlineData("Tasks", "tasks")]
     [InlineData("Roadmap", "roadmap")]
-    [InlineData("Calendar", "calendar")]
+    [InlineData("Calendar", "tasks")]
+    [InlineData("calendar", "tasks")]
     [InlineData("Board", "board")]
     [InlineData("Goals", "goals")]
     [InlineData("InProgress", "goals")]
@@ -35,9 +36,9 @@ public sealed class ShellViewIdsTests
 
     /// <summary>Every old name is mapped: a test above for each, and no other.</summary>
     [Fact]
-    public void The_retired_names_are_exactly_the_old_enum_members_and_in_progress() =>
+    public void The_retired_names_are_exactly_the_old_enum_members_in_progress_and_the_calendars_id() =>
         Assert.Equal(
-            ["Board", "Calendar", "Goals", "InProgress", "Roadmap", "Tasks"],
+            ["Board", "Calendar", "Goals", "InProgress", "Roadmap", "Tasks", "calendar"],
             ShellNavigationStore.RetiredViewNames.Keys.Order(StringComparer.Ordinal));
 
     [Fact]

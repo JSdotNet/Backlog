@@ -3,8 +3,8 @@
 @inject IToastChannel Toasts
 
 @*
-    The Calendar as a shell surface (local ADR 0098 §2, local ADR 0099, local ADR 0099): a
-    view of its own that draws its own grid (CalendarGrid) in its own region, from the
+    The Calendar as a shell surface (local ADR 0098 §2, local ADR 0099): it fills the one
+    Calendar window and draws its own grid (CalendarGrid) in its own region, from the
     layers it reads — the Tasks layer, the Plans layer, the Events layer and the hours
     worked a day — with the range and the Show tasks, Show plans and Show events choices
     it keeps (ICalendarViewPreferences). It owns no data.
@@ -12,7 +12,7 @@
     The window's repository scope narrows the tasks and their hours, and the window's
     colours mark the chips, the hours blocks and the plan bars (ICalendarWindowScope).
     Nothing of the Tasks view comes along: no filter bar, no open task and no selection.
-    Pressing a chip shows the task in Tasks, through this window's navigator. A drop and
+    Pressing a chip shows the task in the main window's Tasks, through this window's navigator. A drop and
     an hours edit are written through the Tasks layer, and a refusal is said in a toast.
     With no Tasks composed the Calendar still draws the plans and the events, and offers
     no Show tasks.
@@ -49,8 +49,7 @@
 </section>
 
 @code {
-    /// <summary>The id of the Calendar's region: what its header option's
-    /// <c>aria-controls</c> names.</summary>
+    /// <summary>The id of the Calendar's region, and its test id.</summary>
     public const string RegionId = "calendar-view";
 
     /// <summary>The test id of the toast a refused shelf drop raises.</summary>
@@ -76,8 +75,8 @@
     [Parameter]
     public IReadOnlyDictionary<string, string>? Query { get; set; }
 
-    /// <summary>Unused: a view is replaced, never closed. Declared because the shell
-    /// hands every surface one.</summary>
+    /// <summary>Never invoked: the Calendar only ever fills a window, which closes itself.
+    /// Declared because the shell hands every surface <see cref="ShellSurface.CloseParameter"/>.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
 
@@ -350,8 +349,8 @@
         else await ReadLayersIfOwedAsync();
     }
 
-    /// <summary>A chip pressed: the task opens in Tasks, through this window's navigator —
-    /// the window the Calendar is shown in, popped out or not (local ADR 0099 §5).</summary>
+    /// <summary>A chip pressed: the task opens in the main window's Tasks, asked for through
+    /// this window's navigator (local ADR 0099 §5).</summary>
     private void OpenTask(string taskId) =>
         _navigator?.Show(
             TasksSurfaceId,

@@ -17,10 +17,8 @@ published contract. It stores only its view choices, and it opens only in one wi
 ```
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built: all three layers, the grid
-and Show tasks. Not yet built is the decision of 2026-12-28, one window of its own (§5, §6). Today the
-Calendar is a view of the main window with a header tab of its own, and a pressed task replaces it with
-Tasks. It also pops out into any number of windows. A **local** decision; every bare ADR number below
-means the local one.
+and Show tasks. Built 2026-12-29: the decision of 2026-12-28, one window of its own (§5, §6). A
+**local** decision; every bare ADR number below means the local one.
 
 ## Context
 

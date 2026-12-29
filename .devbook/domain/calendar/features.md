@@ -11,12 +11,12 @@ related: [.devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-gr
 type: feature
 setting: [.devbook/domain/calendar/context.md#calendar-range, .devbook/domain/calendar/context.md#show-tasks, .devbook/domain/calendar/context.md#show-plans, .devbook/domain/calendar/context.md#show-events]
 related: [.devbook/domain/calendar/requirements.md#calendar-view, .devbook/domain/work/features.task.md#tasks-on-the-calendar, .devbook/domain/work/domain.md#due-date, .devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first, .devbook/design/interaction-guidelines.md#group-shape-says-cardinality, .devbook/domain/events/features.md#events-on-the-calendar, .devbook/design/color-scheme.md#calendar-event-tones, .devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md#6-the-calendar-has-its-own-tab-and-its-stored-names-stay]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_range_is_remembered_and_a_fresh_shell_reopens_on_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarPlansLayerTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_calendar_range_is_remembered_and_a_fresh_window_opens_on_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_shell_navigation_file_from_before_the_window_opens_the_calendar_on_its_range_and_choices, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarPlansLayerTests, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests]
 ```
 
 The Calendar lays a person's dated work out on a [month or a week](domain.md#range), to
 plan around what falls when. It opens in
-[one window of its own](requirements.md#requirement-the-calendar-is-a-header-tab-of-its-own)
+[one window of its own](requirements.md#requirement-there-is-one-calendar-window)
 and draws three [layers](domain.md#calendar-layer), each under its own
 [layer choice](domain.md#layer-choice):
 
@@ -33,8 +33,6 @@ The week [folds nothing](requirements.md#requirement-a-week-folds-nothing).
 Dropping a plan from **Plans without a window** on a day
 [starts it there](requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped).
 The Calendar [keeps only its range and choices](requirements.md#requirement-the-calendar-keeps-only-its-range-and-choices).
-
-> **Not built yet:** today it is a header tab of the main window.
 
 ### Planned hours
 

@@ -23,13 +23,13 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the t
 2026-12-25: the Devbook and the Brain in their own windows (§2 to §7, §9, §10), in plan
 `devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). Built
 2026-12-28: the Devbook and Brain windows show the served page (§7, §10). Built 2026-12-29: Events
-only in its one window, served, and `open_window` with `event` (§2 to §7, §9, §10).
+only in its one window, served, and `open_window` with `event` (§2 to §7, §9, §10); and the Calendar
+only in its one window, on repository chips of its own (§2 to §7, §9).
 
 Not yet built:
 
-- **The Calendar and Insights each only in one window of their own** (§2 to §7, §9). Today the Calendar
-  is a view of the main window and Insights a takeover in it. Each also pops out into any number of
-  windows.
+- **Insights only in one window of its own** (§2 to §7, §9). Today it is a takeover in the main window,
+  and pops out into any number of windows.
 - **An Events window reopening on what it last showed** (§7). Today a remembered or reloaded one reopens
   on the event last asked for, not on one picked by hand in its list or on its map.
 
@@ -118,7 +118,7 @@ it registers a `SettingsSection`. `ISurfaceCatalog` holds them, views first and 
 | `WhileOff` | What the id opens while that feature is off, or none. Only the Atlas has one: the Brain's own atlas, in one window (§6). |
 | `QueryKeys` | The query keys it accepts (§9). |
 | `EscapeCloses` | Whether Escape closes it, false for a surface that keeps Escape for its own keys. |
-| `Window` | What its window is: only one or many (§6), with or without repository chips and **Show in main window**, whether the listener serves it (§10), and whether it shows one repository of its own and reads no tasks. |
+| `Window` | What its window is: only one or many (§6), with or without repository chips and **Show in main window**, whether those chips are its own, taking several and remembered (§7), whether the listener serves it (§10), and whether it shows one repository of its own and reads no tasks. |
 
 A module that renamed or moved a surface registers an `OlderSurfaceId` beside it: the retired id, the
 query a request must carry to be read that way when the id is still in use, and what it opens now. The

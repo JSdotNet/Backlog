@@ -89,6 +89,80 @@ public sealed class HomeDevbookPaneTests
         component.WaitForAssertion(() => AssertTheBrainButtonReads("Open the Brain", component));
     }
 
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-the-calendar-button-opens-the-calendar-window</summary>
+    [Fact]
+    public async Task Pressed_while_the_main_window_shows_the_Board()
+    {
+        // Given: the main window on the Board, scoped to a repository.
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        await component.ClickAsync("[data-testid='repository-filter-option']");
+        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
+        var scope = Assert.Single(state.SelectedRepositoryAliases);
+
+        // When
+        await component.ClickAsync(CalendarButton);
+        await component.ClickAsync(CalendarButton);
+
+        // Then: each press asked for the one Calendar window, and this window stays as it was.
+        component.WaitForAssertion(() => Assert.Equal(["calendar", "calendar"], windows.Focused));
+        Assert.All(windows.Opened, opened => Assert.Empty(opened.Query));
+        Assert.Empty(component.FindAll("[data-testid='calendar-view'], [data-testid='calendar-surface']"));
+        AssertTheBoardStays(component);
+        Assert.Equal([scope], state.SelectedRepositoryAliases);
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-the-calendar-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Calendar_window_opens()
+    {
+        var windows = new RecordingShellWindows();
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Open the Calendar", component.Find(CalendarButton).GetAttribute("title"));
+
+        windows.SetOpen("calendar", true);
+
+        component.WaitForAssertion(() => Assert.Equal("Show the Calendar window", component.Find(CalendarButton).GetAttribute("title")));
+    }
+
+    /// <summary>.devbook/domain/calendar/requirements.md#requirement-the-calendar-buttons-tooltip-says-whether-its-window-is-open</summary>
+    [Fact]
+    public async Task The_Calendar_window_closes()
+    {
+        var windows = new RecordingShellWindows();
+        windows.SetOpen("calendar", true);
+        await using var harness = CreateHarness();
+        var component = RenderBoard(harness, windows);
+        Assert.Equal("Show the Calendar window", component.Find(CalendarButton).GetAttribute("title"));
+
+        windows.SetOpen("calendar", false);
+
+        component.WaitForAssertion(() => Assert.Equal("Open the Calendar", component.Find(CalendarButton).GetAttribute("title")));
+    }
+
+    /// <summary>A quiet option that leaves this window, first in its group, and never a toggle or a pop-out.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#shell-header</remarks>
+    [Fact]
+    public async Task The_calendar_button_is_a_quiet_option_that_is_never_pressed()
+    {
+        var windows = new RecordingShellWindows();
+        windows.SetOpen("calendar", true);
+        await using var harness = CreateHarness();
+
+        var component = RenderBoard(harness, windows);
+
+        var button = component.Find(CalendarButton);
+        Assert.Equal("BUTTON", button.TagName);
+        Assert.Equal("Calendar", button.TextContent.Trim());
+        Assert.Contains("header-group__option--quiet", button.ClassList);
+        Assert.NotNull(button.QuerySelector(".header-group__leaves[aria-hidden='true']"));
+        Assert.False(button.HasAttribute("aria-pressed"));
+        Assert.Null(button.Closest(".header-surface-item"));
+        Assert.Empty(component.FindAll("[data-testid='calendar-pop-out']"));
+    }
+
     /// <summary>.devbook/domain/events/requirements.md#requirement-the-events-button-opens-the-events-window</summary>
     [Fact]
     public async Task Pressed_while_the_Events_window_is_open()
@@ -159,7 +233,7 @@ public sealed class HomeDevbookPaneTests
         Assert.Null(button.Closest(".header-surface-item"));
         Assert.Empty(component.FindAll("[data-testid='events-pop-out'], [data-testid='events-pane-option']"));
         Assert.Equal(
-            [null, "events-window-button", "devbook-window-button", "dev-pcs-link"],
+            [null, "calendar-window-button", "events-window-button", "devbook-window-button", "dev-pcs-link"],
             component.Find("[data-testid='window-links']").Children.Select(child => child.GetAttribute("data-testid")));
     }
 
@@ -253,6 +327,7 @@ public sealed class HomeDevbookPaneTests
 
     private const string BrainButton = "[data-testid='brain-window-button']";
 
+    private const string CalendarButton = "[data-testid='calendar-window-button']";
     private const string EventsButton = "[data-testid='events-window-button']";
 
     /// <summary>Both the tooltip and the accessible name read <paramref name="expected"/>.</summary>
@@ -286,7 +361,7 @@ public sealed class HomeDevbookPaneTests
     /// against the rendered page, so the selectors the pane sends decide.</summary>
     /// <remarks>.devbook/domain/work/requirements.task.md#requirement-tasks-stays-as-it-was-beside-the-devbook-and-the-brain</remarks>
     [Fact]
-    public async Task Pressing_Devbook_Brain_or_Events_beside_an_open_entry_keeps_it_open()
+    public async Task Pressing_Devbook_Brain_Calendar_or_Events_beside_an_open_entry_keeps_it_open()
     {
         await using var harness = CreateHarness(events: true);
         harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -309,7 +384,7 @@ public sealed class HomeDevbookPaneTests
         harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", FocusIsOutside).SetResult(true);
         harness.Context.JSInterop.Setup<bool>("backlogFocusOutside", invocation => !FocusIsOutside(invocation)).SetResult(false);
 
-        foreach (var button in new[] { DevbookButton, BrainButton, EventsButton })
+        foreach (var button in new[] { DevbookButton, BrainButton, CalendarButton, EventsButton })
         {
             await FocusOutToAsync(button);
             await component.ClickAsync(button);
@@ -323,7 +398,9 @@ public sealed class HomeDevbookPaneTests
         Task FocusOutToAsync(string control)
         {
             focused = control;
-            return component.Find("[data-testid='backlog-pane']").TriggerEventAsync("onfocusout", new FocusEventArgs());
+            // Found on the dispatcher: a re-render between the find and the event makes the handler id stale.
+            return component.InvokeAsync(() =>
+                component.Find("[data-testid='backlog-pane']").TriggerEventAsync("onfocusout", new FocusEventArgs()));
         }
     }
 

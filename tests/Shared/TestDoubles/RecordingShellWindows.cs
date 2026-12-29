@@ -133,10 +133,16 @@ internal sealed class RecordingShellWindows(Task<bool>? answer = null) : IShellW
         if (open ? _open.Add(surfaceId) : _open.Remove(surfaceId)) OpenChanged?.Invoke();
     }
 
-    public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query) =>
+    /// <summary>The query of every report, in order, as reported.</summary>
+    public List<IReadOnlyDictionary<string, string>> Reports { get; } = [];
+
+    public void ReportShowing(string windowKey, string surfaceId, IReadOnlyDictionary<string, string> query)
+    {
+        Reports.Add(new Dictionary<string, string>(query, StringComparer.Ordinal));
         LastShowing = (surfaceId, string.Join(';', query
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => $"{pair.Key}={pair.Value}")));
+    }
 
     public bool IsOnTop(string windowKey) => OnTop.Contains(windowKey);
 

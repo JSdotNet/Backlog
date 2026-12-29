@@ -21,7 +21,7 @@ related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/domain/ev
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests.The_range_control_is_a_fused_pair_with_month_pressed_until_week_is_picked, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests.Picking_a_range_reports_it_and_picking_the_pressed_one_reports_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_calendar_range_is_read_from_its_view_choices_and_a_pick_is_kept, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_range_is_remembered_and_a_fresh_shell_reopens_on_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.The_range_and_show_plans_round_trip_under_their_stored_names, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.A_range_this_build_does_not_define_reads_as_month]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests.The_range_control_is_a_fused_pair_with_month_pressed_until_week_is_picked, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests.Picking_a_range_reports_it_and_picking_the_pressed_one_reports_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_calendar_range_is_read_from_its_view_choices_and_a_pick_is_kept, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_calendar_range_is_remembered_and_a_fresh_window_opens_on_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.The_range_and_show_plans_round_trip_under_their_stored_names, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.A_range_this_build_does_not_define_reads_as_month]
 ```
 
 The system SHALL show the Calendar as a Month or a Week, one of the two always picked, and remember the pick on this device but never the date shown.
@@ -120,10 +120,10 @@ The system SHALL draw the Tasks layer, the tasks and their planned hours, while 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_tasks_type_filter_does_not_narrow_the_calendar, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_windows_scope_narrows_the_tasks_and_their_hours_the_brain_included, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_keeps_a_plural_scope_and_ctrl_on_a_chip_adds_to_it, seam:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.TasksCalendarTasksTests.Only_the_tasks_due_in_the_window_are_read_and_the_tasks_are_available]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_tasks_type_filter_does_not_narrow_the_calendar, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_windows_scope_narrows_the_tasks_and_their_hours_the_brain_included, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_chip_pressed_in_the_Calendar_window, seam:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.TasksCalendarTasksTests.Only_the_tasks_due_in_the_window_are_read_and_the_tasks_are_available]
 ```
 
-The system SHALL draw every task due in the range and within the repository scope on the Calendar, whatever the Tasks filter bar holds.
+The system SHALL draw every task due in the range and within the Calendar window's repository scope, whatever the Tasks filter bar holds.
 
 #### Scenario: A filter set on Tasks
 
@@ -133,7 +133,7 @@ The system SHALL draw every task due in the range and within the repository scop
 
 #### Scenario: The repository scope
 
-- **Given** tasks of two repositories due this week, with one repository pressed in the scope chips
+- **Given** tasks of two repositories due this week, with one repository pressed in the Calendar window's chips
 - **When** the person shows the week
 - **Then** only the pressed repository's tasks are drawn
 
@@ -156,16 +156,17 @@ The system SHALL show no Tasks filter bar, open task, tray of undated tasks or M
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Pressing_a_calendar_chip_shows_the_task_in_tasks_selected_and_open, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Pressing_a_chip_asks_the_windows_navigator_for_the_task_in_tasks, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_calendars_tasks_surface_and_entry_key_are_the_tasks_views_own]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Pressing_a_calendar_chip_asks_the_main_window_for_the_task_and_keeps_the_calendar, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_task_asked_of_this_window_by_another_opens_in_tasks_selected_and_open, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.A_task_followed_from_the_calendar_shows_in_the_main_window, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Pressing_a_chip_asks_the_windows_navigator_for_the_task_in_tasks, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_calendars_tasks_surface_and_entry_key_are_the_tasks_views_own]
 ```
 
-The system SHALL show the Tasks view with a task selected and open when the person presses that task on the Calendar.
+The system SHALL show the Tasks view in the main window with a task selected and open when the person presses that task on the Calendar, and keep the Calendar window as it was.
 
 #### Scenario: A due-date chip
 
 - **Given** the task "Refactor sync" is due on Wednesday
 - **When** the person presses its chip on the Calendar
-- **Then** the Tasks view replaces the Calendar, with "Refactor sync" selected and open
+- **Then** the main window comes forward on Tasks, with "Refactor sync" selected and open
+- **And** the Calendar window still shows the Calendar
 
 ### Requirement: Plans and events are drawn without Tasks
 
@@ -188,40 +189,145 @@ The system SHALL draw the Plans and Events layers under their own choices, and o
 - **When** the person opens the Calendar
 - **Then** no Show tasks choice is offered
 
-### Requirement: The Calendar is a header tab of its own
+### Requirement: There is one Calendar window
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.GlobalPaneMarkupTests.The_nav_orders_the_workspace_controls_then_the_takeover_groups, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_nav_reads_the_workspace_navigation_the_sessions_the_takeovers_then_the_window_links, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_tab_shows_the_grid_in_its_own_region_and_is_remembered, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices]
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_Calendar_is_asked_for_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_calendar_opens_in_its_one_named_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Of_two_remembered_calendar_windows_the_first_reopens_and_the_second_is_dropped, unit:dotnet:Backlog.Desktop.UI.UnitTests.TakeoverSurfaceRegistrationTests.The_calendar_has_one_window_with_a_scope_of_its_own_and_never_the_main_windows_screen]
 ```
 
-The system SHALL offer the Calendar as a header tab of its own after the view switch `Goals | Tasks | Board | Roadmap` and the repository scope, and reopen a stored `lastView: calendar` on that tab.
+The system SHALL open the Calendar only in one window of its own, and bring that window forward unchanged when the Calendar is asked for again.
 
-#### Scenario: The header
+#### Scenario: The Calendar is asked for again
 
-- **Given** the Calendar is the main view
-- **When** the person reads the header
-- **Then** the Calendar tab is pressed, after the view switch Goals, Tasks, Board, Roadmap and the repository scope
+- **Given** the Calendar window open with the repository `docs` pressed
+- **When** the person presses Calendar in the header
+- **Then** the same window comes forward, still on `docs`
+- **And** no second Calendar window opens
 
-#### Scenario: A file from before the tab
+### Requirement: The Calendar button opens the Calendar window
 
-- **Given** a `shell-navigation.json` with `lastView: calendar` and no Show tasks choice
-- **When** the app starts
-- **Then** the Calendar opens under its own tab on the stored range and choices, with the tasks drawn
+```meta
+type: requirement
+related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/design/interaction-guidelines.md#shell-header]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressed_while_the_main_window_shows_the_Board, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_calendar_button_is_a_quiet_option_that_is_never_pressed, unit:dotnet:Backlog.Desktop.UI.UnitTests.GlobalPaneMarkupTests.The_nav_orders_the_workspace_controls_then_the_takeover_groups, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_nav_reads_the_workspace_navigation_the_sessions_the_takeovers_then_the_window_links]
+```
+
+The system SHALL open the Calendar window, or bring it forward, when the person presses Calendar in the header, and leave the main window as it was.
+
+#### Scenario: Pressed while the main window shows the Board
+
+- **Given** the main window on the Board
+- **When** the person presses Calendar
+- **Then** the Calendar window is in front
+- **And** the main window still shows the Board
+
+### Requirement: The Calendar button's tooltip says whether its window is open
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Calendar_window_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Calendar_window_closes]
+```
+
+The system SHALL read "Show the Calendar window" on the Calendar button while that window is open, and "Open the Calendar" otherwise.
+
+#### Scenario: The Calendar window opens
+
+- **Given** no Calendar window is open
+- **When** the Calendar window opens
+- **Then** the button's tooltip reads "Show the Calendar window"
+
+#### Scenario: The Calendar window closes
+
+- **Given** the Calendar window is open
+- **When** the person closes it
+- **Then** the button's tooltip reads "Open the Calendar"
+
+### Requirement: A remembered Calendar view opens Tasks
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_Calendar_was_the_main_view_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.A_calendar_view_an_earlier_build_stored_reads_as_tasks]
+```
+
+The system SHALL reopen on Tasks, and report no error, when the main view it stored is the Calendar, which no longer shows in the main window.
+
+#### Scenario: The Calendar was the main view last
+
+- **Given** an earlier Backlog was closed on the Calendar
+- **When** the app reopens
+- **Then** the main window shows Tasks
+- **And** no error is shown
+
+### Requirement: The Calendar window has repository chips of its own
+
+```meta
+type: requirement
+related: [.devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/design/interaction-guidelines.md#shell-header]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_chip_pressed_in_the_Calendar_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_second_chip_with_Ctrl, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Ctrl_on_a_pressed_chip_of_the_calendar_window_takes_it_out_of_the_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Archiving_the_scoped_repository_leaves_the_calendar_window_on_every_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Relabelling_the_scoped_repository_keeps_the_calendar_window_on_it]
+```
+
+The system SHALL narrow the Calendar's tasks to the repositories pressed in its own window, Brain included, take several with Ctrl, and leave the main window's scope as it was.
+
+#### Scenario: A chip pressed in the Calendar window
+
+- **Given** the main window scoped to `backlog` and the Calendar window open
+- **When** the person presses `docs` in the Calendar window
+- **Then** the Calendar draws only the tasks of `docs`
+- **And** the main window is still scoped to `backlog`
+
+#### Scenario: A second chip with Ctrl
+
+- **Given** the Calendar window with `docs` pressed
+- **When** the person presses `backlog` there with Ctrl held
+- **Then** the Calendar draws the tasks of both repositories
+
+### Requirement: A remembered Calendar window reopens on its own chips
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Another_scope_in_the_main_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.No_chip_pressed, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_window_not_remembered, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_remembered_calendar_window_reopens_on_one_chip_on_the_brain_or_on_both, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Opening_a_remembered_calendar_window_reports_no_other_chips, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_unreadable_registry_leaves_the_remembered_chips_until_it_reads_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_press_on_the_brain_while_the_registry_is_unreadable_is_kept, integration:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.Ctrl_on_the_brain_in_a_window_opened_without_a_registry_adds_it_to_the_scope_it_opens_on, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.ShellWindowStoreTests.A_remembered_window_keeps_a_scope_of_several_and_an_empty_one]
+```
+
+The system SHALL reopen a remembered Calendar window on the repository chips last pressed in it, and open one that is not remembered on the main window's last scope.
+
+#### Scenario: Another scope in the main window
+
+- **Given** a remembered Calendar window with `docs` and `backlog` pressed
+- **And** the main window scoped to Brain
+- **When** the app starts again
+- **Then** the Calendar window opens with `docs` and `backlog` pressed
+
+#### Scenario: No chip pressed
+
+- **Given** a remembered Calendar window with no chip pressed
+- **And** the main window scoped to `docs`
+- **When** the app starts again
+- **Then** the Calendar window opens with no chip pressed
+
+#### Scenario: A window not remembered
+
+- **Given** the main window scoped to `docs`
+- **And** no remembered Calendar window
+- **When** the person opens the Calendar
+- **Then** its window opens with `docs` pressed
 
 ### Requirement: The Calendar offers no GitHub check on tasks
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.While_the_calendar_shows_there_is_no_github_check
+tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.The_calendar_windows_header_has_its_title_and_chips_and_no_action
 ```
 
-The system SHALL offer no GitHub check while the Calendar shows.
+The system SHALL offer no GitHub check in the Calendar's window.
 
 #### Scenario: No GitHub check
 
-- **Given** the Calendar is the main view
-- **When** the person reads the header
+- **Given** the Calendar window is open
+- **When** the person reads its header
 - **Then** no GitHub check is offered
 
 ### Requirement: Plans are drawn only while Show plans is ticked
@@ -312,7 +418,7 @@ The system SHALL keep drawing the other layers when one layer cannot be read.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.A_file_written_before_the_calendar_module_reads_back_unchanged, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.Show_events_is_off_until_ticked_and_kept_under_its_stored_name_across_a_restart, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_shell_navigation_file_written_before_the_calendar_module_reopens_the_calendar_on_its_range_and_choices, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.Calendar_tasks_are_on_until_turned_off_and_only_off_writes_a_key]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.A_file_written_before_the_calendar_module_reads_back_unchanged, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellCalendarViewPreferencesTests.Show_events_is_off_until_ticked_and_kept_under_its_stored_name_across_a_restart, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_shell_navigation_file_from_before_the_window_opens_the_calendar_on_its_range_and_choices, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.Calendar_tasks_are_on_until_turned_off_and_only_off_writes_a_key]
 ```
 
 The system SHALL store nothing for the Calendar but its range and its layer choices.

@@ -3090,7 +3090,7 @@ The system SHALL reopen on the view last chosen, and report no error, when the l
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it]
-tests: [e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressing_Devbook_Brain_or_Events_beside_an_open_entry_keeps_it_open]
+tests: [e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Pressing_Devbook_Brain_Calendar_or_Events_beside_an_open_entry_keeps_it_open]
 ```
 
 The system SHALL keep the open entry, the scroll position, the scope and the filters of the Tasks view while Devbook windows and the Brain window open and close.

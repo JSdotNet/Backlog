@@ -139,11 +139,39 @@ public static class SurfaceWindowRoute
     public const string Template = "/window/{SurfaceId}";
 
     /// <summary>The key of an address that names the repository scope its window opens on
-    /// (local ADR 0098 §9): a repository, or <see cref="BrainScopeValue"/>.</summary>
+    /// (local ADR 0098 §9): a repository, or <see cref="BrainScopeValue"/>. A window that keeps a
+    /// scope of its own (<see cref="ShellSurfaceWindow.OwnScope"/>) reads several, as
+    /// <see cref="ScopeOf"/> writes them.</summary>
     public const string ScopeKey = "scope";
 
     /// <summary>The <see cref="ScopeKey"/> value that names the Brain.</summary>
     public const string BrainScopeValue = "brain";
+
+    /// <summary>How <see cref="ScopeOf"/> writes a repository whose alias is
+    /// <see cref="BrainScopeValue"/>: unescaped it is that alias, and as written it is not the
+    /// Brain.</summary>
+    private const string RepositoryNamedBrain = "%62rain";
+
+    /// <summary>The <see cref="ScopeKey"/> value for <paramref name="members"/> of a scope, the
+    /// anchor first: each escaped, because an alias may hold a comma, and joined by commas. Empty
+    /// for no member, which is every repository; no value at all is a window asked for none.</summary>
+    public static string ScopeOf(IEnumerable<string> members) =>
+        string.Join(',', members.Select(member =>
+            BrainScope.Is(member) ? BrainScopeValue
+            : member == BrainScopeValue ? RepositoryNamedBrain
+            : Uri.EscapeDataString(member)));
+
+    /// <summary>The members of a scope that <see cref="ScopeOf"/> wrote as
+    /// <paramref name="scope"/>.</summary>
+    public static IReadOnlyList<string> ScopeMembers(string scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        return
+        [
+            .. scope.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(member => member == BrainScopeValue ? BrainScope.Value : Uri.UnescapeDataString(member)),
+        ];
+    }
 
     /// <summary>The name the window's key is cascaded under, from the root
     /// component the window's head hands it to (<see cref="Routes.WindowKey"/>).</summary>

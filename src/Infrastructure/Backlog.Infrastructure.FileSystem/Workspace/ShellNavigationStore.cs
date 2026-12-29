@@ -42,7 +42,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// <summary>
     /// The view names a file from before local ADR 0098 holds — the members of the
     /// retired <c>ShellView</c> enum, and <c>InProgress</c>, the Goals view's name before
-    /// its rename — each with the surface id it reads as now (§2). Exact names only: the
+    /// its rename — each with the surface id it reads as now (§2). The Calendar reads as Tasks,
+    /// by its name and by its id: it opens only in a window (§3 and §4). Exact names only: the
     /// enum's members were written as they were spelled.
     /// </summary>
     public static IReadOnlyDictionary<string, string> RetiredViewNames { get; } =
@@ -50,7 +51,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         {
             ["Tasks"] = "tasks",
             ["Roadmap"] = RoadmapViewId,
-            ["Calendar"] = "calendar",
+            ["Calendar"] = DefaultView,
+            ["calendar"] = DefaultView,
             ["Board"] = "board",
             ["Goals"] = "goals",
             ["InProgress"] = "goals",
@@ -177,9 +179,9 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     public string? LastSurface { get; private set; }
 
     /// <summary>The main view the workspace was showing when last set — by its surface
-    /// id, <c>tasks</c>, <c>board</c>, <c>calendar</c>, <c>roadmap</c> or <c>goals</c>
+    /// id, <c>tasks</c>, <c>board</c>, <c>roadmap</c> or <c>goals</c>
     /// (local ADR 0098 §4) — and <see cref="DefaultView"/> when nothing has been
-    /// remembered yet. A name the retired enum stored reads as its id
+    /// remembered yet. A name no longer in use reads as the view it stands for
     /// (<see cref="RetiredViewNames"/>); any other value is kept as written, and the
     /// shell reads one it does not offer as Tasks.</summary>
     public string LastView { get; private set; }
@@ -393,8 +395,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     private static string? AtlasReturnId(string? surface) =>
         string.Equals(surface, RoadmapName, StringComparison.Ordinal) ? null : SurfaceId(surface);
 
-    /// <summary>The surface id <paramref name="view"/> stands for: a name the retired
-    /// enum stored as its id, anything else as written.</summary>
+    /// <summary>The surface id <paramref name="view"/> stands for: a name no
+    /// longer in use as the view it reads as, anything else as written.</summary>
     private static string ViewId(string view) =>
         RetiredViewNames.TryGetValue(view, out var id) ? id : view;
 

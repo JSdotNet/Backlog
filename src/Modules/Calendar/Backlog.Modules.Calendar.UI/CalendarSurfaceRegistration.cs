@@ -5,20 +5,19 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Calendar.UI;
 
 /// <summary>
-/// Puts the Calendar in the shell as a view-group <see cref="ShellSurface"/> (local ADR
-/// 0098 §2, local ADR 0099): the view that draws its own grid from the layers it reads
-/// (local ADR 0099). Always offered, as Tasks is. The shell gives it a header option of
-/// its own after the Tasks | Board | Roadmap switch. Safe to call twice.
+/// Puts the Calendar in the shell as a takeover-group <see cref="ShellSurface"/> in one window of
+/// its own, with repository chips of its own, never the main window's screen. Always offered.
+/// Safe to call twice.
 /// </summary>
+/// <remarks>Decision: local ADR 0098 §2, local ADR 0098 §6 and local ADR 0099 §6</remarks>
 public static class CalendarSurfaceRegistration
 {
-    /// <summary>The view's id: what a route, a tool, a link and the shell's navigation
-    /// file name — <c>lastView: calendar</c>, the name it always had.</summary>
+    /// <summary>The Calendar's id: what a route, a tool and a link name.</summary>
     public const string SurfaceId = "calendar";
 
-    /// <summary>The view's place among the views: after the Board (20), before the
-    /// Roadmap. The shell draws its option outside the view switch, right after it.</summary>
-    public const int Order = 30;
+    /// <summary>The Calendar's place in the catalog: after the Devbook (20) and the Brain (21),
+    /// before Events (25).</summary>
+    public const int Order = 22;
 
     public static IServiceCollection AddCalendarSurface(this IServiceCollection services)
     {
@@ -33,9 +32,12 @@ public static class CalendarSurfaceRegistration
         services.AddSingleton(new ShellSurface(
             SurfaceId,
             "Calendar",
-            ShellSurfaceGroup.View,
+            ShellSurfaceGroup.Takeover,
             Order,
-            typeof(CalendarSurface)));
+            typeof(CalendarSurface))
+        {
+            Window = new ShellSurfaceWindow(Single: true, ShowInMainWindow: false, OwnScope: true),
+        });
 
         return services;
     }

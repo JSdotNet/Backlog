@@ -58,9 +58,10 @@ reads and the three writes it sends, and `Backlog.Modules.Calendar.UI` the surfa
 - **Events layer:** the Calendar's own port, which an adapter answers over Events. Built.
 - **Range, Show tasks, Show plans and Show events:** the Calendar's own view choices.
   Built.
-- **Opening a task:** the Calendar asks the window to show the Tasks view with the task
-  open, naming it by the published surface id and key. Built.
-- **Header tab:** the Calendar's own, outside the view switch. Built.
+- **Opening a task:** the Calendar asks its window to show the main window's Tasks view with the
+  task open, naming it by the published surface id and key. Built.
+- **Window:** [one of its own](requirements.md#requirement-there-is-one-calendar-window), opened
+  from the header's Calendar button. Built.
 
 ## Calendar range
 
