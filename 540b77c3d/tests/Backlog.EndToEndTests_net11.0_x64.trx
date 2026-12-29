@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="045ee56d-96d7-44bb-babd-84f1463a02bb" name="user@build-host 2026-12-29 09:28:06.3751189" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-29T09:23:27.7444089Z" queuing="2026-12-29T09:23:27.7444089Z" start="2026-12-29T09:23:27.7444089Z" finish="2026-12-29T09:28:06.3759638Z" />
+  <TestSettings name="default" id="f5c7f91d-76d6-44da-a88c-84229a7e21c8">
+    <Deployment runDeploymentRoot="user_build-host_2026-12-29_09_28_06.3751189" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="28861c47-0dd2-435a-8f84-c58121de44cc" testId="760618d2-d405-b86f-d95a-2f01227217b5" testName="Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository" computerName="build-host" duration="00:00:32.6900000" startTime="2026-12-29T09:24:02.3458702+00:00" endTime="2026-12-29T09:24:35.0451211+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="28861c47-0dd2-435a-8f84-c58121de44cc" />
+    <UnitTestResult executionId="94b4224c-a031-46c4-b5bf-44746f3d1776" testId="f68f44f2-e71c-bb7f-880d-9c93a51d621d" testName="Backlog.EndToEndTests.BrainTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so" computerName="build-host" duration="00:00:22.7810000" startTime="2026-12-29T09:24:35.0579030+00:00" endTime="2026-12-29T09:24:57.8396697+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="94b4224c-a031-46c4-b5bf-44746f3d1776" />
+    <UnitTestResult executionId="03845d7b-39f9-4c2c-9a97-e2c54fa95285" testId="6debbbb5-7937-c85b-799f-d7054ce951d0" testName="Backlog.EndToEndTests.BrainTests.To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area" computerName="build-host" duration="00:00:11.4780000" startTime="2026-12-29T09:24:57.8409061+00:00" endTime="2026-12-29T09:25:09.3195351+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="03845d7b-39f9-4c2c-9a97-e2c54fa95285" />
+    <UnitTestResult executionId="8705babd-df5f-40e7-96ce-37432fe05b0a" testId="e68fa23c-e486-418a-ad8c-6c3452970f3c" testName="Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text" computerName="build-host" duration="00:00:10.0320000" startTime="2026-12-29T09:25:09.3202186+00:00" endTime="2026-12-29T09:25:19.3529522+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="8705babd-df5f-40e7-96ce-37432fe05b0a" />
+    <UnitTestResult executionId="19d060c2-f13a-4924-8304-47ed162b555c" testId="83af453f-5e8e-5a15-3b04-a9029c36de0b" testName="Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it" computerName="build-host" duration="00:00:16.3960000" startTime="2026-12-29T09:25:19.3534257+00:00" endTime="2026-12-29T09:25:35.7504540+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="19d060c2-f13a-4924-8304-47ed162b555c" />
+    <UnitTestResult executionId="2abda110-56ba-4888-96dd-cf7b64b63f81" testId="3821c7d4-8945-3d71-cae7-17f4c966b0a3" testName="Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor" computerName="build-host" duration="00:00:21.3969999" startTime="2026-12-29T09:25:35.7514203+00:00" endTime="2026-12-29T09:25:57.1486769+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="2abda110-56ba-4888-96dd-cf7b64b63f81" />
+    <UnitTestResult executionId="69461e11-0efe-44bb-b3e8-246246aca74b" testId="029f90d0-c7b7-5739-07d1-b1427bac1230" testName="Backlog.EndToEndTests.BrainTests.In_a_browser" computerName="build-host" duration="00:00:18.2560000" startTime="2026-12-29T09:25:57.1496146+00:00" endTime="2026-12-29T09:26:15.4059183+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="69461e11-0efe-44bb-b3e8-246246aca74b" />
+    <UnitTestResult executionId="f0dece6c-ba58-4c2c-b9b5-cd29f15b662f" testId="70d3f741-94ac-30e1-8c68-2174c2700f9a" testName="Backlog.EndToEndTests.BrainTests.The_pane_shows_the_declared_areas_and_the_journal_newest_first" computerName="build-host" duration="00:00:09.6340000" startTime="2026-12-29T09:26:15.4063796+00:00" endTime="2026-12-29T09:26:25.0410755+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="f0dece6c-ba58-4c2c-b9b5-cd29f15b662f" />
+    <UnitTestResult executionId="d62be2df-0fd8-446b-829a-567e8025ec6b" testId="cc7cf570-4044-43fa-b31f-b5815ee78b53" testName="Backlog.EndToEndTests.BrainTests.The_Brain_set_up_in_a_browser" computerName="build-host" duration="00:00:09.4280000" startTime="2026-12-29T09:26:25.0420458+00:00" endTime="2026-12-29T09:26:34.4702221+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="d62be2df-0fd8-446b-829a-567e8025ec6b" />
+    <UnitTestResult executionId="7a8e92fd-9b89-432e-a1ec-59d2e587e6f2" testId="8e502fea-8a57-9bf7-e9af-ecb73d9df7a4" testName="Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note" computerName="build-host" duration="00:00:17.7150000" startTime="2026-12-29T09:26:34.4707083+00:00" endTime="2026-12-29T09:26:52.1861193+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="7a8e92fd-9b89-432e-a1ec-59d2e587e6f2" />
+    <UnitTestResult executionId="09e11cb8-b867-4751-988f-e930f9550efe" testId="1962efb5-9d0e-6bff-4e17-eb7074928084" testName="Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close" computerName="build-host" duration="00:01:12.1540000" startTime="2026-12-29T09:26:52.1867030+00:00" endTime="2026-12-29T09:28:04.3411670+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="Passed" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="09e11cb8-b867-4751-988f-e930f9550efe" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="760618d2-d405-b86f-d95a-2f01227217b5">
+      <Execution id="28861c47-0dd2-435a-8f84-c58121de44cc" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="f68f44f2-e71c-bb7f-880d-9c93a51d621d">
+      <Execution id="94b4224c-a031-46c4-b5bf-44746f3d1776" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="A_task_followed_from_the_brain_shows_in_the_main_window_and_the_brain_tab_says_so" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="6debbbb5-7937-c85b-799f-d7054ce951d0">
+      <Execution id="03845d7b-39f9-4c2c-9a97-e2c54fa95285" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="To_brain_writes_an_inbox_item_as_a_note_in_the_inbox_area" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="e68fa23c-e486-418a-ad8c-6c3452970f3c">
+      <Execution id="8705babd-df5f-40e7-96ce-37432fe05b0a" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="83af453f-5e8e-5a15-3b04-a9029c36de0b">
+      <Execution id="19d060c2-f13a-4924-8304-47ed162b555c" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="First_use_asks_for_a_folder_and_create_conventions_scaffolds_it" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="3821c7d4-8945-3d71-cae7-17f4c966b0a3">
+      <Execution id="2abda110-56ba-4888-96dd-cf7b64b63f81" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="The_scope_survives_a_restart_with_the_brain_as_its_anchor" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.In_a_browser" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="029f90d0-c7b7-5739-07d1-b1427bac1230">
+      <Execution id="69461e11-0efe-44bb-b3e8-246246aca74b" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="In_a_browser" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.The_pane_shows_the_declared_areas_and_the_journal_newest_first" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="70d3f741-94ac-30e1-8c68-2174c2700f9a">
+      <Execution id="f0dece6c-ba58-4c2c-b9b5-cd29f15b662f" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="The_pane_shows_the_declared_areas_and_the_journal_newest_first" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.The_Brain_set_up_in_a_browser" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="cc7cf570-4044-43fa-b31f-b5815ee78b53">
+      <Execution id="d62be2df-0fd8-446b-829a-567e8025ec6b" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="The_Brain_set_up_in_a_browser" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="8e502fea-8a57-9bf7-e9af-ecb73d9df7a4">
+      <Execution id="7a8e92fd-9b89-432e-a1ec-59d2e587e6f2" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="A_repo_link_opens_the_repository_chapter_and_the_brain_stays_on_its_note" />
+    </UnitTest>
+    <UnitTest name="Backlog.EndToEndTests.BrainTests.A_Devbook_window_and_the_Brain_window_open_and_close" storage="d:\worktrees\claude\backlog\hungry-joliot-3c5022\tests\backlog.endtoendtests\bin\debug\net11.0\backlog.endtoendtests.dll" id="1962efb5-9d0e-6bff-4e17-eb7074928084">
+      <Execution id="09e11cb8-b867-4751-988f-e930f9550efe" />
+      <TestMethod codeBase="D:\worktrees\claude\Backlog\hungry-joliot-3c5022\tests\Backlog.EndToEndTests\bin\Debug\net11.0\Backlog.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.EndToEndTests.BrainTests" name="A_Devbook_window_and_the_Brain_window_open_and_close" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="760618d2-d405-b86f-d95a-2f01227217b5" executionId="28861c47-0dd2-435a-8f84-c58121de44cc" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="f68f44f2-e71c-bb7f-880d-9c93a51d621d" executionId="94b4224c-a031-46c4-b5bf-44746f3d1776" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="6debbbb5-7937-c85b-799f-d7054ce951d0" executionId="03845d7b-39f9-4c2c-9a97-e2c54fa95285" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="e68fa23c-e486-418a-ad8c-6c3452970f3c" executionId="8705babd-df5f-40e7-96ce-37432fe05b0a" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="83af453f-5e8e-5a15-3b04-a9029c36de0b" executionId="19d060c2-f13a-4924-8304-47ed162b555c" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="3821c7d4-8945-3d71-cae7-17f4c966b0a3" executionId="2abda110-56ba-4888-96dd-cf7b64b63f81" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="029f90d0-c7b7-5739-07d1-b1427bac1230" executionId="69461e11-0efe-44bb-b3e8-246246aca74b" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="70d3f741-94ac-30e1-8c68-2174c2700f9a" executionId="f0dece6c-ba58-4c2c-b9b5-cd29f15b662f" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="cc7cf570-4044-43fa-b31f-b5815ee78b53" executionId="d62be2df-0fd8-446b-829a-567e8025ec6b" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="8e502fea-8a57-9bf7-e9af-ecb73d9df7a4" executionId="7a8e92fd-9b89-432e-a1ec-59d2e587e6f2" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestEntry testId="1962efb5-9d0e-6bff-4e17-eb7074928084" executionId="09e11cb8-b867-4751-988f-e930f9550efe" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="11" executed="11" passed="11" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+  </ResultSummary>
+</TestRun>
