@@ -109,7 +109,7 @@ internal abstract class IsolatedHarnessFactory<TEntryPoint> : WebApplicationFact
 
     /// <summary>Removed and not only added to: the unkeyed session and activity composites
     /// collect every keyed registration, so a double beside the original leaves it read.</summary>
-    private static void ReplaceProfileReaders(IServiceCollection services)
+    internal static void ReplaceProfileReaders(IServiceCollection services)
     {
         // Private to SessionsAdapterRegistration; HarnessIsolationTests fails if it changes.
         const string localActivityKey = "activity.local";

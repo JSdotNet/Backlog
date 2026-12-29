@@ -1,3 +1,5 @@
+extern alias DesktopHarness;
+
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
@@ -915,6 +917,61 @@ public sealed class SurfaceWindowPagesTests : IDisposable
 
         // Then
         Assert.Equal("Techorama 2027", await TitleOfAsync(id));
+    }
+
+    /// <summary>The Calendar and Insights draw on a served page, and nothing is raised when the
+    /// window closes.</summary>
+    /// <remarks>Decision: local ADR 0098 §10.</remarks>
+    [Theory]
+    [InlineData("calendar", "task-calendar-month")]
+    [InlineData("insights", "dashboard-overview-tiles")]
+    public async Task The_served_calendar_and_insights_windows_draw_and_close(string surfaceId, string drawn)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync(compose: IsolatedHarnessFactory<DesktopHarness::Program>.ReplaceProfileReaders);
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+
+        await page.GotoAsync($"{listener.Address}window/{surfaceId}?window={OpenWindow}&t={listener.Tokens.Mint()}");
+
+        await Assertions.Expect(page.GetByTestId(drawn)).ToBeVisibleAsync();
+        Assert.StartsWith(surfaceId + "?", _head.Showing[OpenWindow], StringComparison.Ordinal);
+
+        await page.GotoAsync("about:blank");
+        await Polling.WaitUntilAsync(() => Task.FromResult(_head.Attached.IsEmpty), within: Patience);
+        Assert.DoesNotContain(_log.Errors, error => error.Category.StartsWith("Microsoft.AspNetCore.Components", StringComparison.Ordinal));
+    }
+
+    /// <summary>The head asks an open window for a tab over the page's circuit.</summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-see-usage-opens-the-insights-window-on-its-sessions-tab</remarks>
+    [Fact]
+    public async Task The_served_insights_window_shows_the_sessions_tab_when_asked_again()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head's container and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var listener = await StartAsync(compose: IsolatedHarnessFactory<DesktopHarness::Program>.ReplaceProfileReaders);
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchAsync(playwright);
+        var page = await browser.NewPageAsync();
+        await page.GotoAsync($"{listener.Address}window/insights?tab=sessions&window={OpenWindow}&t={listener.Tokens.Mint()}");
+        var sessions = page.GetByTestId("dashboard-tab-sessions");
+        await Assertions.Expect(sessions).ToHaveAttributeAsync("aria-selected", "true");
+        await page.GetByTestId("dashboard-tab-tasks").ClickAsync();
+        await Assertions.Expect(sessions).ToHaveAttributeAsync("aria-selected", "false");
+
+        await _head.Attached[OpenWindow](new SurfaceRequest("insights", new Dictionary<string, string> { ["tab"] = "sessions" }));
+
+        await Assertions.Expect(sessions).ToHaveAttributeAsync("aria-selected", "true");
     }
 
     private void SwitchEventsOn() =>

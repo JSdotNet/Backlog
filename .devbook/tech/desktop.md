@@ -68,8 +68,8 @@ related: [".devbook/tech/shared.md#blazor-hybrid", ".devbook/tech/testing.md#pla
 
 The Chromium-based embedded browser the desktop UI renders in.
 
-- **Used for** — drawing every screen, in a `BlazorWebView` or, for the Devbook and
-  Brain windows, as a page of the loopback listener
+- **Used for** — drawing every screen, in a `BlazorWebView` or, for the Devbook,
+  Brain, Events, Calendar and Insights windows, as a page of the loopback listener
   ([ADR 0098 §10](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#10-the-surfaces-are-served-as-web-pages-opened-by-open_window-and-backlog)). It also
   exposes a Chrome DevTools Protocol (CDP) debugging port, so Playwright can
   attach to the running desktop app, not only the web harness.

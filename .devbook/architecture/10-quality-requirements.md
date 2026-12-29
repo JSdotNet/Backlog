@@ -75,7 +75,12 @@ related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-an
 
 A person presses a task in the Tasks view while a Devbook window opens a page. The task's detail is
 drawn at most 200 milliseconds later than with no other window open, comparing the slowest press of
-each.
+each. The same limit holds while the Calendar or the Insights window is idle, opens or draws its page.
+
+### Devbook and Brain windows
+
+```meta
+```
 
 **Met on 2026-12-28.** Before the Devbook and Brain windows moved to the served page, one of ten
 comparisons was over the limit: a press while the Behaviour page was drawn, by 398 milliseconds
@@ -103,6 +108,49 @@ above the slowest with no other window; a minus means it was faster.
   With normal settings, the same case differs by up to 1.4 GB between starts, in both builds.
 - **Not met on 2026-12-26:** the Behaviour page was 408 and 653 milliseconds over. A press took about
   1,200 milliseconds then, before the list was made faster.
+
+### Calendar and Insights windows
+
+```meta
+```
+
+**Met on 2026-12-29 while either window is idle or draws its page, and not met while one opens.**
+Drawn in process, each window was over the limit in at least one case, so both now show the served page.
+"Before" is in process. Each cell gives two runs of 30 presses, in milliseconds, as above.
+
+| Other window | Median before | Median | Slowest before | Slowest | Above, before | Above |
+| --- | --- | --- | --- | --- | --- | --- |
+| None | 346 / 311 | 362 / 347 | 400 / 1,396 | 596 / 624 | | |
+| Calendar, idle | 348 / 315 | 337 / 363 | 1,033 / 496 | 553 / 574 | 633 / -900 | -43 / -50 |
+| Calendar, opening | 388 / 335 | 431 / 392 | 809 / 916 | 1,046 / 939 | 409 / -480 | 450 / 315 |
+| Calendar, its first draw | 391 / 305 | 362 / 353 | 590 / 709 | 567 / 708 | 190 / -687 | -29 / 84 |
+| Calendar, another month drawn | 273 / 256 | 263 / 270 | 1,415 / 467 | 509 / 432 | 1,015 / -929 | -87 / -192 |
+| Insights, idle | 345 / 306 | 324 / 340 | 826 / 416 | 593 / 572 | 426 / -980 | -3 / -52 |
+| Insights, opening | 900 / 669 | 373 / 406 | 2,384 / 1,981 | 981 / 721 | 1,984 / 585 | 385 / 97 |
+| Insights, its first draw | 1,862 / 1,765 | 390 / 420 | 2,394 / 2,781 | 572 / 628 | 1,994 / 1,385 | -24 / 4 |
+| Insights, every tab drawn again | 1,826 / 1,423 | 325 / 334 | 3,164 / 2,232 | 438 / 462 | 2,764 / 836 | -158 / -162 |
+
+- **Serving fixed Insights' drawing.** In process, Insights held up nearly every press for as long as it
+  drew, by more than a second at the median.
+- **Serving did not measurably help the Calendar.** Its one repeated delay was its opening, and that
+  stayed. Its medians did not improve.
+- **Opening is still over:** by 450 and 315 milliseconds for the Calendar, and by 385 in one of two runs
+  for Insights. Every press over the limit came within 0.15 seconds of the window's button. The app
+  then creates the window and its WebView2 on the UI thread, which serving the page does not change.
+  That step was not timed on its own.
+- **One slow press decides a run.** In the second run before, one press with no other window took 1,396
+  milliseconds and the next slowest 384, so that run's differences read far too low. The single slow
+  presses beside an idle window and another month look like the same pause: the next slowest there was
+  419 or less.
+- **How each case was timed:** the presses were spread over the first 1.5 seconds after the Calendar's
+  button and the first 2.5 seconds after Insights'. For the first draw they were spread over 0.4 seconds
+  from when the window's page existed, and for drawing again over 0.3 seconds. The first opening of each
+  window after a start is left out: a press then took 812 to 1,064 milliseconds in both builds.
+- **Measured on** Debug builds of `97f169517` and `8ff5c1750` with 2,000 open tasks, on the machine named
+  above. Both runs of the first build came before both of the second, and the slowest press with no other
+  window was about 200 milliseconds slower in the second build's runs. Against the first build's 400, the
+  served first draws would be over, by 308 milliseconds for the Calendar and 228 for Insights. The
+  sessions were made up and GitHub was not signed in, so Insights drew no GitHub or cost figures.
 
 These scenarios should be reviewed once MVP scope per domain and per channel is
 defined (see `.devbook/architecture/11-risks-and-technical-debt.md`).
