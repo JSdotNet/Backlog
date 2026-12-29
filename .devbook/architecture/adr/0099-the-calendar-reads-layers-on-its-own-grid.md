@@ -1,25 +1,26 @@
 # ADR 0099: The calendar reads layers on its own grid
 
 ```meta
-date: 2026-12-23
-related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md", ".devbook/domain/calendar/context.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/calendar/features.md#planned-hours", ".devbook/domain/work/features.task.md#tasks-on-the-calendar", ".devbook/domain/events/features.md#events-on-the-calendar", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/design/interaction-guidelines.md#shell-header"]
+date: 2026-12-28
+related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md", ".devbook/domain/calendar/context.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/calendar/features.md#planned-hours", ".devbook/domain/work/features.task.md#tasks-on-the-calendar", ".devbook/domain/events/features.md#events-on-the-calendar", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/design/interaction-guidelines.md#shell-header"]
 c4: [backlog.desktop.calendar]
 c4-touches: [backlog.desktop.shell, backlog.desktop.work, backlog.desktop.events]
 ```
 
-The Calendar is a view of its own that draws its own grid and owns no data. Tasks, Plans and Events
+The Calendar is a surface of its own that draws its own grid and owns no data. Tasks, Plans and Events
 each reach it as a **layer**, through a port the Calendar owns and an adapter over the source's
-published contract. It stores only its view choices, and it has a header tab of its own outside the
-view switch.
+published contract. It stores only its view choices, and it opens only in one window of its own.
 
 ## Status
 
 ```meta
 ```
 
-Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built: all three layers, the grid,
-Show tasks and the Calendar's own tab. A **local** decision; every bare ADR number below means the
-local one.
+Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built: all three layers, the grid
+and Show tasks. Not yet built is the decision of 2026-12-28, one window of its own (§5, §6). Today the
+Calendar is a view of the main window with a header tab of its own, and a pressed task replaces it with
+Tasks. It also pops out into any number of windows. A **local** decision; every bare ADR number below
+means the local one.
 
 ## Context
 
@@ -40,8 +41,8 @@ drew the grid, a host with no Tasks module had a Calendar surface and no calenda
 filter bar and open task made it read as a third layout of the Tasks pane. The owner expected the
 Calendar to stand free of Tasks.
 
-**A module can register a view.** A `ShellSurface` registered from a module's `.UI` project appears
-in the header and can pop out, with no shell edit (ADR 0098).
+**A module can register a surface.** A `ShellSurface` registered from a module's `.UI` project appears
+in the header and opens in a window, with no shell edit (ADR 0098).
 
 ## Decision
 
@@ -53,7 +54,7 @@ flowchart LR
     Work["Work: tasks, plans, working week"] -->|"Tasks and Plans layers, adapters"| Calendar["Calendar<br/>grid, layer ports, view choices"]
     Events["Events"] -->|"Events layer, adapter"| Calendar
     Window["Shell: window scope and colours"] -->|"ICalendarWindowScope"| Calendar
-    Calendar -->|"view surface, its own tab"| Shell["Desktop shell"]
+    Calendar -->|"surface, one window"| Shell["Desktop shell"]
 ```
 
 Each arrow runs from the source to what depends on it, as on the
@@ -95,8 +96,8 @@ handler sends the source's own published command:
   drag (Work's `SetTaskDue` command), planned hours set, changed or removed on a day, and a shelf
   plan's window started on a day. An event takes no write.
 - **The repository scope and colours are the window's.** The Calendar reads them through
-  `ICalendarWindowScope`, which the shell answers per window. The scope narrows the Tasks layer,
-  Brain included; the colours mark task chips, hours blocks and plan bars.
+  `ICalendarWindowScope`, which the shell answers per window. The scope is the Calendar window's own
+  chips and narrows the Tasks layer, Brain included; the colours mark task chips, hours blocks and plan bars.
 - **No cycle.** The Calendar references only contracts, and nothing outside its folder references
   it (ADR 0085 §5).
 
@@ -144,7 +145,9 @@ in another module or the shell.
 ```
 
 Pressing a task asks the window's `ISurfaceNavigator` (ADR 0098) to show the `tasks` surface with
-the `entry` query key set to the task, so the Tasks view replaces the Calendar with that task open.
+the `entry` query key set to the task. The task opens in the main window
+([ADR 0098 §5](0098-the-desktop-shell-stack-view-switch-and-windows.md#5-a-jump-goes-through-the-navigator-of-its-window)),
+and the Calendar stays open beside it.
 The Calendar names the surface by its published id and key, and references no Work project.
 
 ### 6. The Calendar has its own tab, and its stored names stay
@@ -152,17 +155,18 @@ The Calendar names the surface by its published id and key, and references no Wo
 ```meta
 ```
 
-The Calendar is a view-group `ShellSurface`, id `calendar`, registered from `Calendar.UI`. Its
-option stands alone outside the view switch, after the repository scope; the order of the rest is the
-[shell header](../../design/interaction-guidelines.md#shell-header)'s. It stays pressed while the
-Calendar is the main view and never closes. The GitHub check and Ask AI belong to the task list and
-are not offered while it shows.
+The Calendar is a takeover-group `ShellSurface`, id `calendar`, registered from `Calendar.UI` with one
+window and never shown in the main window.
+[ADR 0098 §6](0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked)
+says how that window opens, and the
+[shell header](../../design/interaction-guidelines.md#shell-header) where its option stands. The GitHub
+check and Ask AI belong to the task list, so the Calendar's window offers neither.
 
-Every stored name in `shell-navigation.json` predates the move and stays, so nothing migrates:
+Every stored name in `shell-navigation.json` stays, so nothing migrates:
 
 | Key | Holds |
 | --- | --- |
-| `lastView: calendar` | The Calendar as the view last shown |
+| `lastView: calendar` | An older file's last view; it reads as Tasks (ADR 0098 §4) |
 | `calendarRange` | The range, `Month` or `Week` |
 | `calendarTasksShown` | Show tasks; an absent key reads as on |
 | `calendarPlansShown` | Show plans |
@@ -189,6 +193,7 @@ describes the Tasks layer, and a task's Planned Hours stay Work's value object.
   of modules still draws a calendar.
 - **A layer read fresh is never stale.** There is no second truth for a due date or a window to keep
   in sync.
+- **The Calendar stays in view while a task is open,** because the two are in different windows.
 - **The Tasks pane's state stays in the Tasks pane.** The Calendar reads as its own place, as the
   owner expected.
 
@@ -207,7 +212,8 @@ describes the Tasks layer, and a task's Planned Hours stay Work's value object.
 | Keeping the tray through the port | Undated tasks are the backlog's question, not a calendar's. |
 | Opening a task in a peek or a pop-out | A peek is a second task panel to keep in step; a pop-out opens a window per press. |
 | Keeping the Calendar in the view switch | The switch's options are readings of the same tasks, and the Calendar is not one. |
-| Renaming or migrating the stored keys | A migration that risks resetting a person's choices, for no change they see. |
+| A header tab that shows the Calendar in the main window | It replaces the view the person was working in, and a pressed task then replaces the Calendar. |
+| Renaming or migrating the keys of the stored choices | A migration that risks resetting a person's choices, for no change they see. |
 | The Calendar inside Events, Work or Insights | Each would own a screen that reads the others, the same problem moved. |
 
 ## Consequences
@@ -218,7 +224,7 @@ describes the Tasks layer, and a task's Planned Hours stay Work's value object.
 - **A filter set on Tasks no longer narrows the Calendar.** The scope chips and Show tasks are what
   is left.
 - **An undated task cannot be dragged onto a day.** A due date is set in Tasks.
-- **Opening a task leaves the Calendar.** The person comes back by its tab, or opens the Calendar in
-  its own window (ADR 0098).
+- **Opening a task changes the main window.** It shows Tasks with that task open, whatever view was
+  there.
 - **Each layer needs a write path** through its source's contract, such as Work's `SetTaskDue` command.
 - **The phone has no Calendar,** and the Board stays a layout of the Tasks pane.

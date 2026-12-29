@@ -107,9 +107,11 @@ related: [.devbook/domain/insights/requirements.md, .devbook/domain/repositories
 
 See productivity trends as personal insight rather than team performance reporting. It shows patterns and evidence and leaves interpretation to the person.
 
-The dashboard is one pane of six tabs. The Overview answers "how is it going, and what needs me?" in one screen; the other five each answer one question in depth. The last finished week also reads as a short brief.
+The dashboard is one pane of six tabs, in its own single window. The Overview answers "how is it going, and what needs me?" in one screen; the other five each answer one question in depth.
 
 It is what Monitoring & Dashboard described before it merged into Insights: its layered dashboards are the tabs, its attention rules are [What needs you](#what-needs-you), and its agent-session layer is the Sessions tab. Team monitoring, cross-repository scanning, an application layer, issue-state mismatches, Inbox ageing and stalled-session alerts are not built.
+
+> **Not built yet:** today it takes over the main window, or pops out.
 
 ### Six tabs and what each answers
 

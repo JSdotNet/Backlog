@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-28
-related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/04-solution-strategy.md", ".devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/architecture/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/factory/requirements.md#factory-map", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md#deviations-and-gaps", ".devbook/domain/brain/requirements.md#requirement-setting-up-the-brain-leaves-its-window-open", ".devbook/domain/devbook/requirements.md#requirement-settings-followed-from-a-devbook-window-opens-in-the-main-window", ".devbook/domain/devbook/requirements.md#requirement-a-result-opens-in-its-own-devbook"]
+related: [".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/02-constraints.md", ".devbook/architecture/04-solution-strategy.md", ".devbook/architecture/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/architecture/10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/factory/features.md#in-the-devbook", ".devbook/domain/factory/requirements.md#factory-map", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/architecture/adr/0101-events-its-own-context-and-its-map.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md#deviations-and-gaps", ".devbook/domain/brain/requirements.md#requirement-setting-up-the-brain-leaves-its-window-open", ".devbook/domain/devbook/requirements.md#requirement-settings-followed-from-a-devbook-window-opens-in-the-main-window", ".devbook/domain/devbook/requirements.md#requirement-a-result-opens-in-its-own-devbook"]
 c4: [backlog.desktop, backlog.desktop.shell]
 c4-touches: [backlog.mobile, backlog.cloud, backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights, backlog.desktop.factory, backlog.desktop.mcp]
 ```
@@ -11,8 +11,8 @@ The desktop channel is a .NET MAUI Blazor Hybrid app: Razor components in WebVie
 WinUI 3 head. Its shell shows one **main view** or one **takeover** per window, and each module
 brings its screens as **surfaces** registered in one catalog. Any surface can open in OS windows
 of its own, as a page on the app's loopback listener, through the `open_window` tool or from a
-`backlog://` link. The Devbook and the Brain open only in windows, which show the listener's page.
-Closing the main window hides the app in the notification area.
+`backlog://` link. The Devbook opens only in windows, and the Brain, Events, the Calendar and Insights
+each only in one. Closing the main window hides the app in the notification area.
 
 ## Status
 
@@ -22,8 +22,11 @@ Closing the main window hides the app in the notification area.
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the two decisions of
 2026-12-25: the Devbook and the Brain in their own windows (§2 to §7, §9, §10), in plan
 `devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). Built
-2026-12-28: the Devbook and Brain windows show the served page (§7, §10). A **local**
-decision; every bare ADR number below means the local one.
+2026-12-28: the Devbook and Brain windows show the served page (§7, §10). Not yet built is the other
+decision of 2026-12-28: Events, the Calendar and Insights each only in one window of their own (§2 to
+§7, §9, §10). Today the Calendar is a view of the main window, and Events and Insights are takeovers
+in it. Each also pops out into any number of windows, drawn in process, and `open_window` takes no
+`event`. A **local** decision; every bare ADR number below means the local one.
 
 ## Context
 
@@ -38,7 +41,7 @@ local-first (chapter 2): content on the local disk, native background workers ho
 credentials, full offline use. Plain WinUI 3 has no Chromium surface for Playwright and no Aspire
 resource of its own. A browser app sandboxes storage and cannot host the workers.
 
-**Several screens read the same tasks.** The Board, the Calendar and the Roadmap are readings of
+**Several screens read the same tasks.** The Board and the Roadmap are readings of
 the work, not places beside it. Side-by-side panes inside one window left each reading a slice of
 the screen, and the repository owner did not want them.
 
@@ -108,7 +111,7 @@ it registers a `SettingsSection`. `ISurfaceCatalog` holds them, views first and 
 | `WhileOff` | What the id opens while that feature is off, or none. Only the Atlas has one: the Brain's own atlas, in one window (§6). |
 | `QueryKeys` | The query keys it accepts (§9). |
 | `EscapeCloses` | Whether Escape closes it, false for a surface that keeps Escape for its own keys. |
-| `Window` | What its window is: only one or many (§6), with or without repository chips and **Show in main window**, and whether it shows one repository of its own and reads no tasks. |
+| `Window` | What its window is: only one or many (§6), with or without repository chips and **Show in main window**, whether the listener serves it (§10), and whether it shows one repository of its own and reads no tasks. |
 
 A module that renamed or moved a surface registers an `OlderSurfaceId` beside it: the retired id, the
 query a request must carry to be read that way when the id is still in use, and what it opens now. The
@@ -122,15 +125,17 @@ A surface opened only from content, such as a click demo's window or the agent r
 registers like any other but is never offered in the header: the shell's `PlacedTakeovers` list
 leaves it out of the header's groups, and it opens on the thing it shows.
 
-The Devbook, `devbook`, and the Brain, `brain`, are two surfaces. The header offers each through a
-button that opens a window and never a takeover (§6).
+The Devbook, `devbook`, and the Brain, `brain`, are two surfaces. The header offers each of them, and
+Events, `events`, the Calendar, `calendar`, and Insights, `insights`, through a control that opens a
+window (§6). All five register as takeovers without **Show in main window**, and the main window never
+shows such a takeover.
 
 ### 3. One main view, always; a takeover hides it
 
 ```meta
 ```
 
-A window's workspace shows exactly one **view** surface: Goals, Tasks, Board, Roadmap, Calendar or
+A window's workspace shows exactly one **view** surface: Goals, Tasks, Board, Roadmap or
 Changes. A view is never closed, only replaced by another view; pressing the pressed one changes
 nothing, and neither Escape nor a resize closes it. Tasks is what the shell opens on when nothing
 was remembered, and a view the catalog stops offering falls back to Tasks.
@@ -142,8 +147,8 @@ whose Escape leaves triage. Routing an Inbox item reloads the task list's data a
 the view nor the takeover. The header's groups, order and ways back are the
 [shell header](../../design/interaction-guidelines.md#shell-header)'s. The shell has no side panes.
 
-The Devbook and the Brain are neither view nor takeover of the main window. Both open only in windows
-of their own, in the same install and process.
+The Devbook, the Brain, Events, the Calendar and Insights are neither view nor takeover of the main
+window. They open only in windows of their own, in the same install and process.
 
 ### 4. The shell's choices are stored as surface ids, and older names still read
 
@@ -151,19 +156,21 @@ of their own, in the same install and process.
 ```
 
 `shell-navigation.json` holds `lastView` and `lastSurface` as surface ids, written on every change,
-beside each view's own choices such as `boardColumns` and `calendarPlansShown`.
+beside choices a surface keeps, such as `boardColumns` and `calendarPlansShown`.
 `ShellNavigationStore` reads an older file into this shape, so no path brings back a retired one:
 
 | The file holds | It reopens as |
 | --- | --- |
 | No `lastView` | The Tasks view |
 | `lastSurface: Roadmap` | The Roadmap view, over the workspace |
-| A `ShellView` member name, `InProgress` included | That view's id; `InProgress` reads as `goals` |
-| A `WorkspaceSurface` member name | That takeover's id; `Workspace` reads as no takeover |
-| `lastSurface: devbook` or `lastSurface: factory` | No takeover: the last main view |
+| `lastView: calendar`, or its older name `Calendar` | The Tasks view |
+| Any other `ShellView` member name, `InProgress` included | That view's id; `InProgress` reads as `goals` |
+| `lastSurface` of `devbook`, `factory`, `events`, `insights` or `dashboard`, or the older name `Dashboard` | No takeover: the last main view |
+| Any other `WorkspaceSurface` member name | That takeover's id; `Workspace` reads as no takeover |
 | An id no surface offers | The workspace, on the stored view or Tasks |
 
-The retired names are kept as a read-only map, never written again.
+The retired names are kept as a read-only map, never written again. The Atlas's stored way back to
+Events or Insights reads as the workspace.
 
 **`factory` is an older name wherever an id is read.** The Factory page is a tab of the Devbook
 (ADR 0094 §23), so `factory` reads as `devbook` with `tab=factory`: in `/window/factory`,
@@ -189,7 +196,10 @@ was clicked in, and that window's title follows, with these exceptions:
 | --- | --- |
 | A repository chapter, from any surface outside the Devbook | A new Devbook window |
 | A Brain note, from any surface outside the Brain | The one Brain window |
-| A task, from the Brain | The main window |
+| A task, from the Brain, the Calendar or an event | The main window |
+| A Talk note, from an event | The main window, on the Inbox |
+| **See usage**, from Sessions | The one Insights window, on its Sessions tab |
+| **All sessions**, from Insights | The main window, on Sessions |
 | The Atlas, from the Brain | The one Atlas window |
 | Settings, from any popped-out window | The main window |
 
@@ -206,7 +216,8 @@ window when they open a chapter or a note.
 ```
 
 Any registered surface opens in another OS window from the main window, each press another window,
-so one surface can be open in the main window and in several of its own. The trigger and the
+so one surface can be open in the main window and in several of its own. The exceptions are listed
+below. The trigger and the
 popped-out window's slim header are the
 [shell header](../../design/interaction-guidelines.md#shell-header)'s.
 
@@ -215,8 +226,11 @@ popped-out window's slim header are the
 - **The Brain has one window.** Every way in opens it, or brings it forward when it is open.
 - **The Atlas opened from the Brain has one window,** opened or brought forward the same way, on the
   Brain. While `atlas-lobes` is off it draws the Brain alone, and the header offers no Atlas.
-- **Show in main window** is not offered in a Devbook or a Brain window, nor in the Atlas's while
-  `atlas-lobes` is off.
+- **Events, the Calendar and Insights have one window each,** opened or brought forward the same way.
+  The header hides Events while its flag is off. Escape closes none of the three. The Calendar's and
+  Insights' windows have repository chips of their own, and the Events window has none.
+- **Show in main window** is not offered in a Devbook, Brain, Events, Calendar or Insights window, nor
+  in the Atlas's while `atlas-lobes` is off.
 
 The desktop head draws two icon-only toggles as native controls in the trailing content of MAUI's
 `Window.TitleBar`, left of the caption buttons, which the system still draws: **Keep on top**, and
@@ -237,7 +251,8 @@ and in a tab no head names, the surface title stays.
 `WindowStateLifetime` is `Scoped` in both heads: one scope per MAUI window, and one per circuit in
 the harness and in a served window, where a reload starts with new view state. Data and change signals
 stay singletons, so a task saved in one window reloads in the others. A Debug build validates scopes, so a captive dependency fails at start. All windows share one
-UI thread, but the Devbook and Brain windows' pages render off it (§10). The [quality scenario](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)
+UI thread, but the pages of the Devbook, Brain and Events windows render off it (§10).
+The [quality scenario](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds)
 holds what an open window costs a press in Work.
 
 Nothing reopens by default. **Remember this window** marks one popped-out window to reopen at the
@@ -246,6 +261,9 @@ keeps it remembered; closing the window, **Show in main window** or a second pre
 forgets it. A remembered surface the catalog no longer offers is dropped, unless its id is an older
 name (§4), and a missing or corrupt store opens nothing extra. A window not remembered opens where
 its surface's last window stood, kept on top if that one was.
+
+A remembered Calendar or Insights window reopens on the repository chips last pressed in it. One not
+remembered starts on the main window's last scope.
 
 `shell-windows.json` holds the per-surface bounds under `surfaces`, the kept-on-top surfaces under
 `onTop`, and the remembered windows under `remembered`. A window remembered as `factory` reopens as a
@@ -281,6 +299,8 @@ registered. Among them:
 | --- | --- | --- |
 | `plan=<tag>` | Tasks, Board, Roadmap | On that plan. |
 | `entry=<id>` | Tasks | That entry in its editor, widening the window's scope to its repository. |
+| `event=<id>` | Events (`events`) | That event in its editor, in the one Events window. |
+| `tab=<id>` | Insights (`insights`) | On that tab, in the one Insights window. |
 | `chapter=<path>`, optional `scope=<owner/name>` | Devbook | That chapter in that repository. |
 | `tab=<id>`, optional `scope=<owner/name>` | Devbook | That tab in that repository: one another context supplies, such as `factory`, or the Devbook's own `quality`. An id for a tab not offered there opens the Devbook as it would open without the key. |
 | `chapter=<path>` | Brain (`brain`) | That Brain note (ADR 0092 §9), in the one Brain window. |
@@ -300,23 +320,31 @@ A Devbook window opened without `scope` asks for a repository, then shows the ch
   token valid for 10 minutes; the first load exchanges it for an HttpOnly, `Secure`,
   SameSite=Strict cookie, which expires after 8 idle hours. A refused load answers 401 with a page
   asking for the window to be opened again.
-- **`open_window(surface, target, plan?, entry?, chapter?, tab?, scope?)`** refuses a surface or a
+- **`open_window(surface, target, plan?, entry?, event?, chapter?, tab?, scope?)`** refuses a surface or a
   key the catalog does not offer, a `scope` given without `chapter` or `tab`, and `chapter` given
   with `tab`. For `brain`, `chapter` goes without `scope`. `target: "desktop"` opens a native window,
-  or brings the open Brain window forward, and says whether one opened;
+  or brings forward the open window of a surface that has only one, and says whether one opened;
   `target: "web"` returns a tokenized link and opens nothing. Both answers carry the matching
   `backlog://window/{surfaceId}?…` link. The tool needs the `ui:open` scope, and every minted link is
   logged without its token (ADR 0093 §11).
 - **The installed app registers the `backlog` protocol.** A `backlog://window/…` link opens a
-  native window in the running app. It carries no token, so a brief or a digest read days later
+  native window in the running app, or brings forward the one a single-window surface has open.
+  It carries no token, so a brief or a digest read days later
   still opens it. `backlog://open` shows the main window and opens no other; Dev PCs uses it
   (ADR 0103 §8).
 - **No feature flag** gates pop-out, the routes or the tool. A surface's own flag decides what the
   catalog offers under its id, as §2 says.
 
-**The Devbook and Brain windows show the served page.** Their pages render on a circuit, off the UI
+**The Devbook, Brain and Events windows show the served page.** Their pages render on a circuit, off the UI
 thread. The window stays the app's own: its title bar and toggles, its bounds, whether it is
-remembered, and the one Brain window. Every other window keeps drawing its surface in process.
+remembered, and the one Brain and the one Events window. Every other window keeps drawing its surface
+in process.
+
+- **Events is served for its edits, not for speed:** an edit in a served window survives a sign-out
+  ([ADR 0101 §1](0101-events-its-own-context-and-its-map.md#1-events-is-a-bounded-context-for-knowledge-events-only)).
+- **The Calendar and Insights are drawn in process.** One of them is served only once it is measured
+  holding up a press in Work for longer than the
+  [limit of 200 milliseconds](../10-quality-requirements.md#opening-a-devbook-page-delays-a-press-in-work-by-at-most-200-milliseconds).
 
 ```mermaid
 stateDiagram-v2
@@ -359,8 +387,10 @@ stateDiagram-v2
 - **A chapter is read beside the work it describes,** so the Devbook and the Brain leave the main view
   alone. A person compares chapters and repositories, so each Devbook press is another window. The
   Brain is one person's one set of notes, so it has one window.
+- **The Calendar, Events and Insights are read beside the work too,** so opening one leaves the main
+  view in place. Each shows one person's one calendar, list of events or dashboard, so it has one window.
 - **One catalog keeps every way in agreeing:** the header, a window, a page, the tool and a link.
-- **A stored name is never rejected:** a person reopens on the screen they left.
+- **A stored name is never rejected:** an older file still opens on a screen the main window shows.
 - **A `backlog://` link stays valid** because the protocol opens only the installed app; a web
   link must be short-lived because the listener serves full UI access.
 - **The app outlives its main window,** so a session keeps the `backlog` tools after the window
@@ -375,13 +405,14 @@ stateDiagram-v2
 | --- | --- |
 | Plain WinUI 3 | No Playwright, and only a generic executable in Aspire. |
 | A standalone Blazor WebAssembly PWA | Sandboxed storage and no native background workers. |
-| Board, Calendar or Roadmap as side panes | They would sit beside the list they replace. |
-| Board, Calendar or Roadmap as takeovers | Escape would close the person's working view. |
+| Board or Roadmap as side panes | They would sit beside the list they replace. |
+| Board or Roadmap as takeovers | Escape would close the person's working view. |
 | Side-by-side panes inside one window | Each reading had a slice of the screen; the owner removed them. |
 | Keep the surface enums and list each surface in the shell | Every window, page, tool and link would repeat the list. |
 | Reject or reset an older `shell-navigation.json` | The person loses the screen they left. |
-| One window per surface, focused on a second press | A person may want one surface twice, on two plans or two chapters. Only the Brain and its Atlas have one window. |
+| One window for every surface, focused on a second press | A person may want one surface twice, on two plans or two chapters. Only the surfaces §6 names have one window. |
 | The Devbook as a takeover that can also pop out | Every chapter opened from a task replaced the view the person was working in. |
+| Events, the Calendar or Insights in the main window, with a pop-out beside it | Opening one replaces the view the person was working in. |
 | One Devbook window that switches between the Brain and repositories | Following a link out of a note replaced the note. |
 | Restore the whole window layout at start | A layout across changed monitors is more often wrong than right. |
 | A remembered window that stays remembered once closed | It would come back unasked. |
@@ -390,7 +421,7 @@ stateDiagram-v2
 | The toggles among the caption buttons | Windows keeps that area for its own buttons. |
 | A title bar drawn by Blazor | Drag regions would be re-sent on every layout and DPI change. |
 | A surface's own ✕ in a popped-out window | It repeats the OS close button. |
-| Serve every window from the listener | Only a Devbook window was measured holding up a press. |
+| Serve every window from the listener | Only a Devbook window was measured holding up a press. Events is served for its edits (§10). |
 | An error in the window when the listener has no port | The surface can still be drawn in process. |
 
 ## Consequences
@@ -411,10 +442,14 @@ stateDiagram-v2
   ADR 0093 §1's `Origin` check.
 - **The retired enum names stay in a read map,** so an older file still reads.
 - **A chapter cannot be read beside the task list in one window;** the Devbook's own window does that.
-- **A restart returns to the Devbook, the Brain or the Factory tab only through a remembered window.**
-  An unremembered Devbook window does not come back.
-- **Most windows still share one UI thread,** so heavy work in one of them can hold up the others.
-- **The Devbook and Brain windows depend on the loopback listener,** and are drawn in one of two ways.
+- **A restart returns to the Devbook, the Brain, the Factory tab, Events, the Calendar or Insights only
+  through a remembered window.** An unremembered window of theirs does not come back.
+- **Two months, two events or two dashboards cannot stand side by side,** because each surface has one
+  window.
+- **Most windows still share one UI thread,** the Calendar's and Insights' among them, so heavy work in
+  one of them can hold up the others.
+- **The Devbook, Brain and Events windows depend on the loopback listener,**
+  and are drawn in one of two ways.
   A fault can show in one and not in the other.
 - **A pane in those windows runs off the UI thread,** beside the main window's. A singleton it reads
   has to be thread-safe.
