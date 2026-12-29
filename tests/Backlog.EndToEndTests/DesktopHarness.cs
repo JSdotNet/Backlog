@@ -174,7 +174,7 @@ internal sealed partial class DesktopHarness
     /// <summary>Shows one Home pane or view. The Inbox pane reads its list when it
     /// is shown, so a pull is only visible after the pane is shown again. A fresh
     /// load reopens the surface and the view the shared workspace last showed —
-    /// another worktree's Dashboard or Roadmap, say — and the option is the way back
+    /// another worktree's Sessions or Roadmap, say — and the option is the way back
     /// from it: during a takeover no option reads pressed, and pressing one closes
     /// the takeover and shows the workspace.</summary>
     private async Task ShowPaneAsync(string option, string pane)

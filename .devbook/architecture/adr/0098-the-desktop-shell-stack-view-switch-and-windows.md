@@ -24,12 +24,10 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, with the t
 `devbook-brain-windows`, and the Factory page's move into the Devbook (§4, §7, §9, §10). Built
 2026-12-28: the Devbook and Brain windows show the served page (§7, §10). Built 2026-12-29: Events
 only in its one window, served, and `open_window` with `event` (§2 to §7, §9, §10); and the Calendar
-only in its one window, on repository chips of its own (§2 to §7, §9).
+and Insights each only in its one window, on repository chips of its own (§2 to §7, §9).
 
 Not yet built:
 
-- **Insights only in one window of its own** (§2 to §7, §9). Today it is a takeover in the main window,
-  and pops out into any number of windows.
 - **An Events window reopening on what it last showed** (§7). Today a remembered or reloaded one reopens
   on the event last asked for, not on one picked by hand in its list or on its map.
 

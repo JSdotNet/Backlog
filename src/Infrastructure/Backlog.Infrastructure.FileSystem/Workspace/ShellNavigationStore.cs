@@ -62,7 +62,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// The surface names a file from before local ADR 0098 holds — the members of the
     /// retired <c>WorkspaceSurface</c> enum — each with the takeover's surface id it reads
     /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all. So
-    /// do the Devbook, by its name and by its id, and Events: they open only in windows (§3 and §4).
+    /// do the Devbook, by its name and by its id, Events, and Insights, by its id and by the
+    /// name and id it had as the Dashboard: they open only in windows (§3 and §4).
     /// <c>Roadmap</c> is not here: it was a takeover once and reads as the Roadmap view
     /// over the workspace. Exact names only: the enum's members were written as spelled.
     /// </summary>
@@ -71,8 +72,9 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         {
             [WorkspaceSurfaceName] = null,
             ["Tools"] = "tools",
-            ["Dashboard"] = InsightsId,
-            [RetiredDashboardId] = InsightsId,
+            [DashboardName] = null,
+            [DashboardId] = null,
+            [InsightsId] = null,
             ["Sessions"] = "sessions",
             ["PullRequests"] = "pull-requests",
             [InboxName] = InboxId,
@@ -102,11 +104,11 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     private const string DevbookId = "devbook";
     private const string EventsId = "events";
 
-    /// <summary>The Insights surface's id, and the id it was stored under while the
-    /// module was named Dashboard (local ADR 0085 §4): a file written before the
-    /// rename reopens on Insights, and the next save writes the new id.</summary>
+    /// <summary>The Insights surface's id, and the id and the retired enum's name it was
+    /// stored under while the module was named Dashboard (local ADR 0085 §4).</summary>
     private const string InsightsId = "insights";
-    private const string RetiredDashboardId = "dashboard";
+    private const string DashboardId = "dashboard";
+    private const string DashboardName = "Dashboard";
 
     /// <summary>The surface name the retired enum stored the Inbox under.</summary>
     private const string InboxName = "Inbox";

@@ -4,18 +4,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Insights.UI.Extensions;
 
 /// <summary>
-/// Puts Insights in the shell as a takeover-group <see cref="ShellSurface"/>
-/// (local ADR 0098 §2), always offered. On the precedent of
-/// <c>AddDevbookSurface</c>; safe to call twice.
+/// Puts Insights in the shell as a takeover-group <see cref="ShellSurface"/> in one window of
+/// its own, with repository chips of its own, never the main window's screen. Always offered.
+/// Safe to call twice.
 /// </summary>
+/// <remarks>Decision: local ADR 0098 §2 and local ADR 0098 §6</remarks>
 public static class InsightsSurfaceRegistration
 {
     /// <summary>The Insights surface's id: what a route, a tool and a link name.</summary>
     public const string SurfaceId = "insights";
 
-    /// <summary>Insights' place among the takeovers: after the Sessions context's
-    /// two lists, first of the loose group it leads in the header.</summary>
-    public const int Order = 50;
+    /// <summary>Insights' place in the catalog: after Events (25), before Sessions (30).</summary>
+    public const int Order = 26;
 
     public static IServiceCollection AddInsightsSurface(this IServiceCollection services)
     {
@@ -34,7 +34,10 @@ public static class InsightsSurfaceRegistration
             Order,
             typeof(InsightsSurface),
             null,
-            QueryKeys: [InsightsSurface.TabKey]));
+            QueryKeys: [InsightsSurface.TabKey])
+        {
+            Window = new ShellSurfaceWindow(Single: true, ShowInMainWindow: false, OwnScope: true),
+        });
 
         return services;
     }

@@ -4,6 +4,7 @@ using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Events.UI;
+using Backlog.Modules.Insights.UI.Extensions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -104,6 +105,27 @@ public sealed class BrowserTabShellWindowsTests
         var call = Assert.Single(context.JSInterop.Invocations);
         Assert.Equal("backlogShellWindow.openNamed", call.Identifier);
         Assert.Equal(["/window/calendar", "backlog-calendar", false], call.Arguments);
+    }
+
+    /// <summary>Asked for without a tab the browser's one stays as it is; on one it must show it.</summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-there-is-one-insights-window</remarks>
+    [Theory]
+    [InlineData(null, "/window/insights", false)]
+    [InlineData("sessions", "/window/insights?tab=sessions", true)]
+    public async Task Insights_opens_in_its_one_named_tab(string? tab, string path, bool asksForATab)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Setup<bool>("backlogShellWindow.openNamed", _ => true).SetResult(true);
+        using var services = new ServiceCollection().AddInsightsSurface().BuildServiceProvider();
+        var windows = new BrowserTabShellWindows(context.JSInterop.JSRuntime, new SurfaceCatalog(services.GetServices<ShellSurface>(), new StubFeatureSettings(true)));
+        var query = new Dictionary<string, string>();
+        if (tab is not null) query["tab"] = tab;
+
+        Assert.True(await windows.OpenAsync("insights", query));
+
+        var call = Assert.Single(context.JSInterop.Invocations);
+        Assert.Equal("backlogShellWindow.openNamed", call.Identifier);
+        Assert.Equal([path, "backlog-insights", asksForATab], call.Arguments);
     }
 
     [Fact]

@@ -16,6 +16,8 @@ using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.Contracts.Goals;
@@ -39,8 +41,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The shell shows one surface at a time. The workspace is one of them: the main
-/// view the view switch picks — Tasks or Roadmap — alone. The Dashboard,
-/// Sessions, Pull requests, the Inbox and the Devbook are takeovers: opening one
+/// view the view switch picks — Tasks or Roadmap — alone.
+/// Sessions, Pull requests and the Inbox are takeovers: opening one
 /// takes the screen and hides every other domain concern, and closing it puts the
 /// reader back exactly where they were.
 /// <para>
@@ -52,31 +54,9 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class HomeWorkspaceSurfaceTests
 {
-    [Fact]
-    public void Opening_the_dashboard_replaces_the_roadmap_and_every_pane()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        // Start on the roadmap, so the test also proves one takeover replaces
-        // another rather than stacking on it.
-        OpenTheRoadmap(component);
-
-        component.Find("[data-testid='insights-toggle-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='dashboard-panel']"));
-            Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
-            Assert.Empty(component.FindAll("[data-testid='workspace']"));
-            Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-        });
-    }
-
     /// <summary>
-    /// The session list is a takeover of its own again, with its own segment in the
-    /// surface switcher — not a tab behind the Dashboard.
+    /// The session list is a takeover of its own, with its own segment in the
+    /// Sessions group.
     /// </summary>
     [Fact]
     public void Opening_sessions_replaces_the_roadmap_and_every_pane()
@@ -93,14 +73,14 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() =>
         {
             Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface'] [data-testid='sessions-panel']"));
-            Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
+            Assert.Empty(component.FindAll("[data-testid='pull-requests-surface']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
             Assert.Empty(component.FindAll("[data-testid='workspace']"));
             Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
             Assert.Single(component.FindAll("main"));
 
             Assert.Equal("true", component.Find("[data-testid='sessions-toggle-button']").GetAttribute("aria-pressed"));
-            Assert.Equal("false", component.Find("[data-testid='insights-toggle-button']").GetAttribute("aria-pressed"));
+            Assert.Equal("false", component.Find("[data-testid='pull-requests-toggle-button']").GetAttribute("aria-pressed"));
         });
     }
 
@@ -221,7 +201,6 @@ public sealed class HomeWorkspaceSurfaceTests
             ("goals", "goals-view-option", "Goals"),
             ("sessions", "sessions-toggle-button", "Sessions"),
             ("pull-requests", "pull-requests-toggle-button", "Pull requests"),
-            ("insights", "insights-toggle-button", "Insights"),
         ];
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='tasks-pop-out']")));
@@ -240,9 +219,9 @@ public sealed class HomeWorkspaceSurfaceTests
         }
 
         // Nothing the nav draws goes without one: every option stands in an item
-        // that carries its ⧉, and there is one ⧉ per item. Calendar, Devbook and Dev PCs
-        // leave this window themselves.
-        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'], [data-testid='devbook-window-button'], [data-testid='calendar-window-button'])");
+        // that carries its ⧉, and there is one ⧉ per item. Calendar, Insights, Devbook and
+        // Dev PCs leave this window themselves.
+        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'], [data-testid='devbook-window-button'], [data-testid='calendar-window-button'], [data-testid='insights-window-button'])");
         Assert.Equal(items.Length, options.Count);
         Assert.All(options, option =>
             Assert.NotNull(option.Closest(".header-surface-item")?.QuerySelector(".header-surface-item__pop")));
@@ -349,28 +328,6 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Dashboard is its overview alone: no Dashboard/Sessions tab strip around
-    /// it, and no session list beside or behind it. The pane's own section tabs are
-    /// inside the pane and are not that strip.
-    /// </summary>
-    [Fact]
-    public void The_dashboard_shows_its_overview_without_a_tab_strip()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        component.Find("[data-testid='insights-toggle-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='dashboard-panel']"));
-            Assert.Empty(component.FindAll("[data-testid='dashboard-tabs']"));
-            Assert.Empty(component.FindAll("[data-testid='dashboard-sessions-tab']"));
-            Assert.Empty(component.FindAll("[data-testid='sessions-panel']"));
-        });
-    }
-
-    /// <summary>
     /// During a takeover the view switch and the Devbook button stay in the
     /// header — the view options are the way back: no option reads pressed, since
     /// nothing of the workspace is on screen. The view underneath is untouched: the
@@ -384,7 +341,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='view-switch']")));
 
-        foreach (var surface in new[] { "insights", "sessions", "pull-requests" })
+        foreach (var surface in new[] { "sessions", "pull-requests" })
         {
             component.Find($"[data-testid='{surface}-toggle-button']").Click();
 
@@ -418,7 +375,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public void The_nav_reads_the_workspace_navigation_the_sessions_the_takeovers_then_the_window_links()
     {
-        using var harness = CreateHarness();
+        using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), configureServices: AddLobes);
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
@@ -427,7 +384,7 @@ public sealed class HomeWorkspaceSurfaceTests
             var groups = nav.Children.Select(child => child.GetAttribute("data-testid")).ToList();
             Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher", "window-links"], groups);
             Assert.Equal(
-                [null, "calendar-window-button", "devbook-window-button", "dev-pcs-link"],
+                [null, "calendar-window-button", "insights-window-button", "devbook-window-button", "dev-pcs-link"],
                 component.Find("[data-testid='window-links']").Children.Select(child => child.GetAttribute("data-testid")));
 
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
@@ -446,7 +403,7 @@ public sealed class HomeWorkspaceSurfaceTests
                 ["sessions-toggle-button", "pull-requests-toggle-button"],
                 GroupOptionIds(component, "sessions-switcher"));
             Assert.Equal(
-                ["insights-toggle-button"],
+                ["atlas-toggle-button"],
                 GroupOptionIds(component, "workspace-surface-switcher"));
 
             // Fused where the design fuses, loose where it does not.
@@ -476,7 +433,7 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness();
         var component = Render(harness);
 
-        string[] surfaces = ["insights", "sessions", "pull-requests", "insights"];
+        string[] surfaces = ["sessions", "pull-requests", "sessions"];
 
         foreach (var surface in surfaces)
         {
@@ -507,11 +464,9 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(shellNavigation: shellNavigation);
         var component = Render(harness);
 
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.Equal("insights", shellNavigation.LastSurface));
+        component.Find("[data-testid='pull-requests-toggle-button']").Click();
+        component.WaitForAssertion(() => Assert.Equal("pull-requests", shellNavigation.LastSurface));
 
-        // The name the sessions list has always been remembered by, so a file
-        // written while it was a Dashboard tab reopens on it too.
         component.Find("[data-testid='sessions-toggle-button']").Click();
         component.WaitForAssertion(() => Assert.Equal("sessions", shellNavigation.LastSurface));
     }
@@ -531,10 +486,10 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(shellNavigation: shellNavigation);
         var component = Render(harness);
 
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.Equal("insights", shellNavigation.LastSurface));
+        component.Find("[data-testid='sessions-toggle-button']").Click();
+        component.WaitForAssertion(() => Assert.Equal("sessions", shellNavigation.LastSurface));
 
-        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.Find("[data-testid='sessions-toggle-button']").Click();
 
         component.WaitForAssertion(() => Assert.Null(shellNavigation.LastSurface));
     }
@@ -558,7 +513,7 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() =>
         {
             Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface'] [data-testid='sessions-panel']"));
-            Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
+            Assert.Empty(component.FindAll("[data-testid='pull-requests-surface']"));
             Assert.Empty(component.FindAll("[data-testid='workspace']"));
         });
     }
@@ -631,6 +586,37 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
         });
         Assert.Empty(component.FindAll("[data-testid='events-surface']"));
+        Assert.Empty(harness.Context.Services.GetRequiredService<ToastChannel>().Visible);
+    }
+
+    /// <summary>.devbook/domain/insights/requirements.md#requirement-a-remembered-insights-screen-opens-the-last-main-view</summary>
+    [Fact]
+    public void Insights_was_on_screen_last() => AssertTheBoardShowsAfter("insights");
+
+    /// <summary>.devbook/domain/insights/requirements.md#requirement-a-remembered-insights-screen-opens-the-last-main-view</summary>
+    [Theory]
+    [InlineData("Dashboard")]
+    [InlineData("dashboard")]
+    public void Insights_was_stored_as_Dashboard(string stored) => AssertTheBoardShowsAfter(stored);
+
+    private static void AssertTheBoardShowsAfter(string storedSurface)
+    {
+        // Given: an earlier Backlog closed with that screen over the Board.
+        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
+        var path = temp.Combine("shell", "shell-navigation.json");
+        WriteShellNavigation(path, $$"""{ "lastSurface": "{{storedSurface}}", "lastView": "board" }""");
+        using var harness = CreateHarness(shellNavigation: new ShellNavigationStore(path));
+
+        // When: the app reopens.
+        var component = Render(harness);
+
+        // Then: the Board shows, and nothing is reported as failed.
+        component.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='task-board']"));
+            Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
+        });
+        Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
         Assert.Empty(harness.Context.Services.GetRequiredService<ToastChannel>().Visible);
     }
 
@@ -741,9 +727,9 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Equal("true", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
         });
 
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.Equal("insights", shellNavigation.LastSurface));
-        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.Find("[data-testid='sessions-toggle-button']").Click();
+        component.WaitForAssertion(() => Assert.Equal("sessions", shellNavigation.LastSurface));
+        component.Find("[data-testid='sessions-toggle-button']").Click();
         component.WaitForAssertion(() => Assert.Null(shellNavigation.LastSurface));
 
         Assert.DoesNotContain("\"lastSurface\": \"Roadmap\"", ShellNavigationStoreTests.Written(path), StringComparison.Ordinal);
@@ -822,19 +808,19 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() =>
             Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed")));
 
-        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.Find("[data-testid='sessions-toggle-button']").Click();
         component.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface']"));
             Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
         });
 
         // The header toggle pressed again closes it; the surface draws no ✕ of its own.
-        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.Find("[data-testid='sessions-toggle-button']").Click();
 
         component.WaitForAssertion(() =>
         {
-            Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
+            Assert.Empty(component.FindAll("[data-testid='sessions-surface']"));
             Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='backlog-pane']"));
             Assert.Equal("true", component.Find("[data-testid='board-view-option']").GetAttribute("aria-pressed"));
         });
@@ -939,11 +925,11 @@ public sealed class HomeWorkspaceSurfaceTests
     [InlineData("sessions-toggle-button", "square-terminal-icon", "Sessions")]
     [InlineData("pull-requests-toggle-button", "git-pull-request-icon", "Pull requests")]
     [InlineData("inbox-pane-option", "inbox-icon", "Inbox")]
-    [InlineData("insights-toggle-button", "layout-dashboard-icon", "Insights")]
+    [InlineData("notifications-toggle-button", "bell-icon", "Notifications")]
     public void Each_header_option_leads_with_a_hidden_glyph_and_keeps_its_word_as_its_name(
         string option, string glyph, string name)
     {
-        using var harness = CreateHarness();
+        using var harness = CreateHarness(features => features.SetEnabled(NotificationsFeatures.Notifications, true), configureServices: AddNotificationCentre);
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
@@ -965,13 +951,13 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The header stays one row by folding the options' words away in tiers: the
-    /// Dashboard first, then the Sessions group, then the Inbox, then the view
+    /// The header stays one row by folding the options' words away in tiers:
+    /// Notifications first, then the Sessions group, then the Inbox, then the view
     /// switch. Each word wears its tier, and the option's title names it, so a
     /// folded option still says what it is on hover.
     /// </summary>
     [Theory]
-    [InlineData("insights-toggle-button", "Insights", 1)]
+    [InlineData("notifications-toggle-button", "Notifications", 1)]
     [InlineData("goals-view-option", "Goals", 4)]
     [InlineData("sessions-toggle-button", "Sessions", 2)]
     [InlineData("pull-requests-toggle-button", "Pull requests", 2)]
@@ -981,7 +967,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [InlineData("roadmap-view-option", "Roadmap", 4)]
     public void Each_header_option_word_folds_in_its_tier(string option, string name, int tier)
     {
-        using var harness = CreateHarness();
+        using var harness = CreateHarness(features => features.SetEnabled(NotificationsFeatures.Notifications, true), configureServices: AddNotificationCentre);
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
@@ -1191,7 +1177,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>
     /// The whole point of the flag: with it off there is no way in and nothing to
-    /// find. The Dashboard itself is untouched.
+    /// find. Pull requests, beside it, is untouched.
     /// </summary>
     [Fact]
     public void With_the_sessions_feature_off_there_is_no_segment_and_no_list()
@@ -1199,14 +1185,14 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(features => features.SetEnabled(SessionFeatures.Sessions, false));
         var component = Render(harness);
 
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='pull-requests-toggle-button']")));
         Assert.Empty(component.FindAll("[data-testid='sessions-toggle-button']"));
 
-        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.Find("[data-testid='pull-requests-toggle-button']").Click();
 
         component.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(component.FindAll("[data-testid='dashboard-panel']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='pull-requests-surface']"));
             Assert.Empty(component.FindAll("[data-testid='sessions-panel']"));
         });
     }
@@ -1309,19 +1295,19 @@ public sealed class HomeWorkspaceSurfaceTests
         var component = Render(harness);
 
         OpenTheRoadmap(component);
-        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.Find("[data-testid='sessions-toggle-button']").Click();
         component.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-band']"));
             Assert.Equal("false", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
         });
 
-        component.Find("[data-testid='insights-toggle-button']").Click();
+        component.Find("[data-testid='sessions-toggle-button']").Click();
 
         component.WaitForAssertion(() =>
         {
-            Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
+            Assert.Empty(component.FindAll("[data-testid='sessions-surface']"));
             Assert.NotEmpty(component.FindAll("[data-testid='roadmap-band']"));
             Assert.Equal("true", component.Find("[data-testid='roadmap-view-option']").GetAttribute("aria-pressed"));
         });
@@ -1602,7 +1588,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>A permanent area is the ordinary case and the header stays quiet
     /// about it — otherwise the flag would be wallpaper rather than a warning.
-    /// Roadmap and Dashboard carry no switch and so no mark; Sessions is Dev
+    /// Roadmap and Goals carry no switch and so no mark; Sessions is Dev
     /// and is the control group.</summary>
     [Fact]
     public void A_permanent_area_adds_no_flag_to_the_header()
@@ -1615,8 +1601,8 @@ public sealed class HomeWorkspaceSurfaceTests
             // Present and unflagged.
             Assert.NotEmpty(component.FindAll("[data-testid='roadmap-view-option']"));
             Assert.Empty(component.FindAll("[data-testid='roadmap-view-option'] [data-testid$='-feature-status']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']"));
-            Assert.Empty(component.FindAll("[data-testid='insights-toggle-button'] [data-testid$='-feature-status']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='goals-view-option']"));
+            Assert.Empty(component.FindAll("[data-testid='goals-view-option'] [data-testid$='-feature-status']"));
 
             // Present and flagged — proving the absence above is the status
             // talking rather than the badge being broken everywhere.
@@ -1939,7 +1925,6 @@ public sealed class HomeWorkspaceSurfaceTests
     /// </para>
     /// </summary>
     [Theory]
-    [InlineData("insights-toggle-button", "insights-surface")]
     [InlineData("sessions-toggle-button", "sessions-surface")]
     [InlineData("pull-requests-toggle-button", "pull-requests-surface")]
     public async Task Escape_heard_at_the_document_closes_the_takeover(string toggle, string surface)
@@ -1972,7 +1957,6 @@ public sealed class HomeWorkspaceSurfaceTests
     /// the ✕ each one drew is gone, and its option pressed again is the way back.
     /// </summary>
     [Theory]
-    [InlineData("insights-toggle-button", "insights-surface", "Close dashboard")]
     [InlineData("sessions-toggle-button", "sessions-surface", "Close sessions pane")]
     [InlineData("pull-requests-toggle-button", "pull-requests-surface", "Close pull requests pane")]
     public void A_takeover_draws_no_close_and_its_option_pressed_again_returns_to_the_workspace(string toggle, string surface, string formerClose)
@@ -2313,7 +2297,7 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(configureServices: AddLobes);
         var component = Render(harness);
 
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='sessions-toggle-button']")));
         Assert.Empty(component.FindAll("[data-testid='atlas-toggle-button']"));
     }
 
@@ -2446,17 +2430,17 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(features => features.SetEnabled(DevbookFeatures.LobesAtlas, true), configureServices: AddLobes);
         var component = Render(harness);
 
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
-        component.Find("[data-testid='insights-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']")));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='sessions-toggle-button']")));
+        component.Find("[data-testid='sessions-toggle-button']").Click();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface']")));
 
         component.Find("[data-testid='atlas-toggle-button']").Click();
         component.WaitForAssertion(() =>
         {
-            Assert.Empty(component.FindAll("[data-testid='insights-surface']"));
+            Assert.Empty(component.FindAll("[data-testid='sessions-surface']"));
             Assert.NotEmpty(component.FindAll("[data-testid='atlas-surface']"));
-            Assert.Equal("false", component.Find("[data-testid='insights-toggle-button']").GetAttribute("aria-pressed"));
-            Assert.Equal("Back to Insights", component.Find("[data-testid='atlas-toggle-button']").GetAttribute("title"));
+            Assert.Equal("false", component.Find("[data-testid='sessions-toggle-button']").GetAttribute("aria-pressed"));
+            Assert.Equal("Back to Sessions", component.Find("[data-testid='atlas-toggle-button']").GetAttribute("title"));
         });
 
         await component.InvokeAsync(component.Instance.CloseSurfaceOnEscapeAsync);
@@ -2464,8 +2448,8 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() =>
         {
             Assert.Empty(component.FindAll("[data-testid='atlas-surface']"));
-            Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']"));
-            Assert.Equal("true", component.Find("[data-testid='insights-toggle-button']").GetAttribute("aria-pressed"));
+            Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface']"));
+            Assert.Equal("true", component.Find("[data-testid='sessions-toggle-button']").GetAttribute("aria-pressed"));
         });
     }
 
@@ -2486,9 +2470,9 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var component = Render(harness);
 
-            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-toggle-button']")));
-            component.Find("[data-testid='insights-toggle-button']").Click();
-            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='insights-surface']")));
+            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='sessions-toggle-button']")));
+            component.Find("[data-testid='sessions-toggle-button']").Click();
+            component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='sessions-surface']")));
             component.Find("[data-testid='atlas-toggle-button']").Click();
             component.WaitForAssertion(() => component.Find("[data-testid='lobes-atlas-ghosts']").Click());
             component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='lobes-atlas-row'][data-scope='ghost:devbook-stack']")));
@@ -2508,7 +2492,7 @@ public sealed class HomeWorkspaceSurfaceTests
         reopened.WaitForAssertion(() =>
         {
             Assert.Equal("ghost:devbook-stack", reopened.Find("[data-testid='atlas-surface'] [data-testid='lobes-atlas']").GetAttribute("data-scope"));
-            Assert.Equal("Back to Insights", reopened.Find("[data-testid='atlas-toggle-button']").GetAttribute("title"));
+            Assert.Equal("Back to Sessions", reopened.Find("[data-testid='atlas-toggle-button']").GetAttribute("title"));
         });
 
         reopened.Find("[data-testid='atlas-toggle-button']").Click();
@@ -2516,18 +2500,19 @@ public sealed class HomeWorkspaceSurfaceTests
         reopened.WaitForAssertion(() =>
         {
             Assert.Empty(reopened.FindAll("[data-testid='atlas-surface']"));
-            Assert.NotEmpty(reopened.FindAll("[data-testid='insights-surface']"));
+            Assert.NotEmpty(reopened.FindAll("[data-testid='sessions-surface']"));
         });
     }
 
     /// <summary>
     /// Back from Settings once the ghost's alias is registered: the shell is scoped to
     /// that repository, and the atlas follows it onto that devbook rather than a
-    /// ghost the graph no longer holds. An atlas an earlier build opened over the Devbook goes
-    /// back to the view.
+    /// ghost the graph no longer holds. An atlas an earlier build opened over the Devbook or
+    /// Insights goes back to the view.
     /// </summary>
     [Theory]
-    [InlineData("Dashboard", "Back to Insights")]
+    [InlineData("Sessions", "Back to Sessions")]
+    [InlineData("Dashboard", "Back to Tasks")]
     [InlineData("Devbook", "Back to Tasks")]
     [InlineData("factory", "Back to Tasks")]
     public void Back_from_registering_the_ghosts_alias_scopes_the_shell_to_it_and_the_atlas_follows(string openedOver, string back)
@@ -2710,6 +2695,9 @@ public sealed class HomeWorkspaceSurfaceTests
         component.WaitForAssertion(() => Assert.Equal("brain", component.Find("[data-testid='lobes-atlas']").GetAttribute("data-scope")));
         Assert.NotEmpty(component.FindAll("[data-testid='atlas-surface']"));
     }
+
+    private static void AddNotificationCentre(IServiceCollection services) =>
+        services.AddSingleton<NotificationScreen>(new HomeRepositoryScopeTests.EmptyNotificationCentre().AsScreen());
 
     private static void AddLobes(IServiceCollection services) =>
         services.AddSingleton<IDevbookLobesSource>(new LobesAtlasTakeoverTests.FixedLobes(LobesAtlasTakeoverTests.Sample()));

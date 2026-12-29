@@ -456,7 +456,7 @@ public static partial class DesktopCompositionRegistration
         // through a navigator of its own (§3). The views — Tasks and Board from
         // Tasks, the Roadmap, Goals — and the takeovers: the
         // Inbox, the Devbook, the Calendar, which draws its own grid from the
-        // layers it reads (local ADR 0099), Events, Sessions, Insights, the notification centre
+        // layers it reads (local ADR 0099), Events, Insights, Sessions, the notification centre
         // and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();

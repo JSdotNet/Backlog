@@ -79,10 +79,10 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"sessions-toggle-button\"",
             "TestId=\"pull-requests-toggle-button\"",
             "TestId=\"workspace-surface-switcher\"",
-            "TestId=\"insights-toggle-button\"",
             "data-testid=\"window-links\"",
             "TestId=\"calendar-window-button\"",
             "TestId=\"events-window-button\"",
+            "TestId=\"insights-window-button\"",
             "TestId=\"devbook-window-button\"",
             "<DevPcsLink />",
             "</nav>",
@@ -99,7 +99,6 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("ListTestId=\"dashboard-tabs\"", home, StringComparison.Ordinal);
 
         // Each takeover toggle is a selection, not a disclosure.
-        Assert.Contains("PressedChanged=\"ToggleInsights\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"ToggleSessions\"", home, StringComparison.Ordinal);
         Assert.Contains("PressedChanged=\"TogglePullRequests\"", home, StringComparison.Ordinal);
         Assert.DoesNotContain("ToggleRoadmap", home, StringComparison.Ordinal);
@@ -158,9 +157,9 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("header-group--panes", home, StringComparison.Ordinal);
 
         // Three standalone toggles — the Inbox, the weekly review and the registered
-        // takeovers' — and the three loose takeovers wear the loose
+        // takeovers' — and the two loose takeovers wear the loose
         // option. Changes opens from the footer's Settings menu instead.
-        Assert.Equal(6, CountOccurrences(home, "<ToggleButton BaseClass=\"header-group__option header-group__option--loose\""));
+        Assert.Equal(5, CountOccurrences(home, "<ToggleButton BaseClass=\"header-group__option header-group__option--loose\""));
 
         // The workspace's own three controls are one cluster, closer together than
         // the groups around them.
@@ -514,7 +513,7 @@ public sealed class GlobalPaneMarkupTests
 
         // Every takeover is a module's surface, rendered from its catalog entry in one
         // branch (local ADR 0098 §2): the if chain that named each is gone.
-        foreach (var gone in new[] { "@if (ToolsVisible)", "else if (InsightsVisible)", "else if (SessionsVisible)", "else if (PullRequestsVisible)", "else if (InboxVisible)" })
+        foreach (var gone in new[] { "@if (ToolsVisible)", "else if (SessionsVisible)", "else if (PullRequestsVisible)", "else if (InboxVisible)" })
         {
             Assert.DoesNotContain(gone, home, StringComparison.Ordinal);
         }
@@ -941,8 +940,8 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("<DynamicComponent @key=\"shown.Id\" Type=\"shown.Component\" Parameters=\"SurfaceParameters(shown)\" />", home, StringComparison.Ordinal);
         Assert.Contains("wiring.LinkedWork = _linkedWork;", home, StringComparison.Ordinal);
 
-        // The dashboard is its module's surface too: its content belongs to the
-        // Dashboard, which draws its pane, and the shell only decides where it goes.
+        // Insights is its module's surface too, which draws its pane; the shell only
+        // decides where it goes.
         // The roadmap's "Open in Tasks" is a jump through the window's navigator, from
         // its own surface.
         Assert.DoesNotContain("<InsightsPane ", home, StringComparison.Ordinal);

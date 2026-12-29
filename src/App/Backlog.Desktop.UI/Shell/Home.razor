@@ -30,13 +30,13 @@
 
     It holds this screen's own controls: the repository scope, the view switch,
     the takeover toggles, the surfaces they choose between, and the controls that open
-    the Devbook, the Brain, the Calendar, Events and Dev PCs in windows of their own; the window-wide ones are
+    the Devbook, the Brain, the Calendar, Events, Insights and Dev PCs in windows of their own; the window-wide ones are
     AppFooter's. The wrapper keeps the `.shell` class because every layout rule in app.css is written against it.
 
     Exactly one surface renders: the workspace — the main view the view switch
     picks — or a takeover. The Inbox took the screen when it outgrew a side pane
-    (local ADR 0098 §3); Insights and
-    Sessions are whole domains, and opening one means the reader has stopped
+    (local ADR 0098 §3); Sessions
+    is a whole domain, and opening it means the reader has stopped
     looking at the backlog, so it takes the screen and hides every other domain
     concern rather than docking beside them. The roadmap was one of them until it
     became a view. Whichever branch renders owns the page's single <main> landmark.
@@ -50,10 +50,9 @@
     shows the workspace.
 
     What is inside a surface is not the shell's business: Inbox,
-    Work, Dev PC Management, Sessions and
-    Insights each render themselves from their own project, and the only thing
-    that crosses between them here is the repository scope handed to Insights, and
-    the triaged item handed back from the inbox.
+    Work and Sessions each render themselves from their own project, and the only things
+    that cross between them here are the repository scope and the triaged item handed
+    back from the inbox.
 *@
 
 @* Read as this render begins, so a change that lands after it is compared with
@@ -69,7 +68,7 @@
 
        One row at every width. When the row runs out of room the navigation
        options give up their words before anything wraps, in tiers —
-       Insights first, then the Sessions group, then the Inbox, then the view
+       Notifications first, then the Sessions group, then the Inbox, then the view
        switch — and keep their glyphs. backlogHeaderFit in app.js measures the row
        and picks the fewest tiers that fit; the word stays in the button as a
        visually hidden span, so the option's name does not change, and its title
@@ -212,8 +211,8 @@
                 @* The repository scope, after the views it filters: it is no
                    destination, so it follows the view switch rather than leading the
                    header (interaction-guidelines.md#shell-header). One repository on a
-                   plain press, one more with Ctrl held — while the task list, the
-                   Insights or the session list is on screen; see ScopeRepository below.
+                   plain press, one more with Ctrl held — while the task list,
+                   the session list or another list of several is on screen; see ScopeRepository below.
                    The anchor — the first one taken, the one a single-value screen reads — is marked
                    only once a second chip is pressed. Fused, because the repositories
                    are siblings read as one control, several of which can be on at once.
@@ -348,7 +347,7 @@
                 </ButtonGroup>
             }
 
-            @* The remaining takeovers, loose: Insights, Notifications and the
+            @* The remaining takeovers, loose: Notifications and the
                Atlas, related only by each taking the screen. The takeover on screen is
                one field because a takeover cannot coexist with the workspace or
                with another takeover, and a group of pressed states describes that
@@ -359,21 +358,6 @@
                 <ButtonGroup CssClass="header-group header-group--loose header-group--surface"
                              AriaLabel="Surface"
                              TestId="workspace-surface-switcher">
-                    @if (InsightsOffered)
-                    {
-                        @HeaderItem(InsightsSurfaceId, @<ToggleButton BaseClass="header-group__option header-group__option--loose"
-                                      PressedCssClass="header-group__option--selected"
-                                      Pressed="InsightsVisible"
-                                      id="insights-toggle-button"
-                                      Title="Insights"
-                                      TestId="insights-toggle-button"
-                                      aria-controls="insights-surface"
-                                      PressedChanged="ToggleInsights">
-                            <LayoutDashboardIcon />
-                            <span class="header-nav-label header-nav-label--tier-1">Insights</span>
-                        </ToggleButton>)
-                    }
-
                     @* The notification centre, with the count of questions waiting
                        for an answer on the option itself: the one number in the
                        header that asks the person for something, so it rides the
@@ -450,6 +434,16 @@
                         <span class="header-group__leaves" aria-hidden="true"></span>
                     </AppButton>
                 }
+                @if (Catalog.TryGet(InsightsSurfaceId, out _))
+                {
+                    <AppButton BaseClass="header-group__option header-group__option--quiet"
+                               Variant="ButtonVariant.None"
+                               id="insights-window-button"
+                               TestId="insights-window-button"
+                               title="@InsightsButtonTitle"
+                               data-opens-window
+                               OnClick="OpenInsightsWindowAsync">Insights<span class="header-group__leaves" aria-hidden="true"></span></AppButton>
+                }
                 <AppButton BaseClass="header-group__option header-group__option--quiet"
                            Variant="ButtonVariant.None"
                            id="devbook-window-button"
@@ -476,7 +470,7 @@
                blocks nothing when GitHub cannot be reached.
 
                Only while the task list is on screen — the list is what a check
-               refreshes, and Insights fetches from GitHub on its own.
+               refreshes.
 
                AppButton rather than IconButton for its Busy: a check takes as long
                as GitHub does, so the glyph gives way to a spinner and the button
@@ -586,7 +580,7 @@
 
        A takeover is a module's surface, rendered from its catalog entry (local ADR
        0098 §2) with the query this window shows it with: the Inbox,
-       the session and pull request lists, Insights and the notification centre.
+       the session and pull request lists and the notification centre.
        Escape closes it, as the takeovers always closed, except where its
        registration keeps Escape for keys of its own — the Inbox, which uses it to
        leave triage, so it carries no Escape-closes marker and no surface key
@@ -884,7 +878,7 @@
     /// the repository scope, without a shell edit.</summary>
     private static readonly HashSet<string> PlacedTakeovers = new(StringComparer.Ordinal)
     {
-        InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, InsightsSurfaceId, NotificationsSurfaceId, AtlasSurfaceId,
+        InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, NotificationsSurfaceId, AtlasSurfaceId,
         // A demo's window is opened from the demo, never from the header.
         global::Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.SurfaceId,
         // The agent request window is opened on a request, never from the header (local ADR 0093 §12).
@@ -917,10 +911,6 @@
 
     /// <summary>Whether <paramref name="surfaceId"/> is the takeover on screen.</summary>
     private bool TakeoverVisible(string surfaceId) => TakeoverOnScreen?.Id == surfaceId;
-
-    private bool InsightsVisible => TakeoverVisible(InsightsSurfaceId);
-
-    private bool InsightsOffered => TakeoverOffered(InsightsSurfaceId);
 
     private bool SessionsVisible => TakeoverVisible(SessionsSurfaceId);
 
@@ -1017,13 +1007,13 @@
     /// counts though it reads one: triage must not cost the list its scope.</summary>
     /// <remarks>Rule: .devbook/design/interaction-guidelines.md#focus-and-selection</remarks>
     private bool RepositoryScopeTakesSeveral =>
-        TasksListOnScreen || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || NotificationsVisible || AtlasVisible;
+        TasksListOnScreen || GoalsViewVisible || SessionsVisible || PullRequestsVisible || InboxVisible || NotificationsVisible || AtlasVisible;
 
-    /// <summary>Whether the loose takeover group — Insights, Notifications and the Atlas — is
-    /// offered at all: with none of them offered it would be an empty group. Sessions
+    /// <summary>Whether the loose takeover group — Notifications and the Atlas — is
+    /// offered at all: with neither of them offered it would be an empty group. Sessions
     /// and Pull requests have a group of their own. The name is older than that and
     /// is kept; nothing persists it.</summary>
-    private bool SurfaceSwitcherVisible => InsightsOffered || NotificationsOffered || AtlasOffered;
+    private bool SurfaceSwitcherVisible => NotificationsOffered || AtlasOffered;
 
     /// <summary>Whether the view switch offers the Roadmap: the catalog offers its
     /// surface, which it does while its feature is on. The option decides what is on
@@ -1093,8 +1083,6 @@
 
         return answer;
     }
-
-    private void ToggleInsights() => ToggleSurface(InsightsSurfaceId);
 
     /// <summary>The Notifications option: opens the centre on what is waiting, or returns
     /// to the workspace when it is already on screen.</summary>
@@ -1392,6 +1380,10 @@
     /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-there-is-one-events-window</remarks>
     private Task OpenEventsWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(EventsSurfaceId, NoQuery), from: null);
 
+    /// <summary>The Insights button: the one Insights window, opened or brought forward.</summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-there-is-one-insights-window</remarks>
+    private Task OpenInsightsWindowAsync() => _jumps.FollowAsync(new SurfaceRequest(InsightsSurfaceId, NoQuery), from: null);
+
     private void OnSurfaceKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape") CloseTakeover();
@@ -1465,6 +1457,11 @@
     /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-the-events-buttons-tooltip-says-whether-its-window-is-open</remarks>
     private string EventsButtonTitle =>
         _shellWindows?.IsOpen(EventsSurfaceId) == true ? "Show the Events window" : "Open Events";
+
+    /// <summary>What a press on Insights will do: its tooltip.</summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-insights-buttons-tooltip-says-whether-its-window-is-open</remarks>
+    private string InsightsButtonTitle =>
+        _shellWindows?.IsOpen(InsightsSurfaceId) == true ? "Show the Insights window" : "Open Insights";
 
     /// <summary>The ⧉ button's name: what its press opens, named as the option is.</summary>
     private string PopOutName(ShellSurface surface) => $"Open {surface.Title} in a new window";
@@ -1673,7 +1670,7 @@
     /// <summary>
     /// Everything the shell draws that a Tasks or Inbox change can move without one of the
     /// shell's own events firing: the scope and Brain chips, the Colors switch and identity
-    /// marks, the GitHub check, and through the scope what Insights and the two lists are handed.
+    /// marks, the GitHub check, and through the scope what the two lists are handed.
     /// <para>
     /// Copies, never the live lists: the state narrows its scope in place.
     /// </para>

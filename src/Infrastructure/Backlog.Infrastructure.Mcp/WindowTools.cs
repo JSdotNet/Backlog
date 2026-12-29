@@ -46,8 +46,8 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         Destructive = false,
         OpenWorld = false)]
     [Description(
-        "Shows the person a Backlog surface — tasks, board, roadmap, devbook, brain, calendar, events and the rest the app offers — on a plan, "
-        + "an entry, an event, a chapter, a tab of the Devbook or a Brain note. The Brain, the Calendar and Events have one window each, which asking again brings forward. "
+        "Shows the person a Backlog surface — tasks, board, roadmap, devbook, brain, calendar, events, insights and the rest the app offers — on a plan, "
+        + "an entry, an event, a chapter, a tab of the Devbook or of Insights, or a Brain note. The Brain, the Calendar, Events and Insights have one window each, which asking again brings forward. "
         + "With target \"web\" it opens nothing: it answers a link to the surface's page, valid "
         + "for one load within 10 minutes, for the person or a browser pane to open. Only with target \"desktop\" does "
         + "it open a window on the person's screen; use that only when the person asked for a window. Both answers "
@@ -55,7 +55,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         + "digest. A web link's page stays open while it is used and asks for a new link after 8 idle hours. "
         + "A surface the app does not offer is refused with the ids it does.")]
     public async Task<WindowOpenedPayload> OpenAsync(
-        [Description("The surface's id, such as tasks, board, roadmap, devbook, brain, calendar or events.")]
+        [Description("The surface's id, such as tasks, board, roadmap, devbook, brain, calendar, events or insights.")]
         string surface,
         [Description("desktop to open a native window now, or web to get a link and open nothing.")]
         string target,
@@ -67,7 +67,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         string? @event = null,
         [Description("Optional. With devbook, a chapter's path, repository-relative; with brain, a note's path in the Brain.")]
         string? chapter = null,
-        [Description("Optional, with devbook, instead of chapter. The id of a tab another part of the app adds to the Devbook, such as factory, to open the Devbook on.")]
+        [Description("Optional. With devbook, instead of chapter, the id of a tab another part of the app adds to the Devbook, such as factory; with insights, the tab to show: overview, productivity, tasks, sessions, devbook or cost.")]
         string? tab = null,
         [Description("Optional, with devbook and chapter or tab. The repository, owner/name, that chapter or tab is read in. Left out, the window asks for one.")]
         string? scope = null,

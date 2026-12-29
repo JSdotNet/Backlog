@@ -194,7 +194,7 @@ The system SHALL draw the Plans and Events layers under their own choices, and o
 ```meta
 type: requirement
 related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_Calendar_is_asked_for_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_calendar_opens_in_its_one_named_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Of_two_remembered_calendar_windows_the_first_reopens_and_the_second_is_dropped, unit:dotnet:Backlog.Desktop.UI.UnitTests.TakeoverSurfaceRegistrationTests.The_calendar_has_one_window_with_a_scope_of_its_own_and_never_the_main_windows_screen]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.The_Calendar_is_asked_for_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.The_calendar_opens_in_its_one_named_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Of_two_remembered_windows_on_a_one_window_surface_the_first_reopens_and_the_second_is_dropped, unit:dotnet:Backlog.Desktop.UI.UnitTests.TakeoverSurfaceRegistrationTests.A_surface_with_a_scope_of_its_own_has_one_window_and_never_the_main_windows_screen]
 ```
 
 The system SHALL open the Calendar only in one window of its own, and bring that window forward unchanged when the Calendar is asked for again.

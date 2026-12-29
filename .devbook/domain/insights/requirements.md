@@ -11,6 +11,202 @@ related: [.devbook/domain/insights/features.md]
 The scenarios use the default working week, Monday to Friday 09:00 to 17:30, and
 calendar weeks: week 41 runs from Monday 5 to Sunday 11 October 2026.
 
+## Personal productivity dashboard
+
+```meta
+type: requirements
+related: [.devbook/domain/insights/features.md#personal-productivity-dashboard]
+```
+
+> The window the dashboard opens in, the ways into and out of it, and its repository
+> chips.
+
+### Requirement: There is one Insights window
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.Insights_is_asked_for_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowJumpsTests.Insights_asked_for_again_is_the_same_window_and_no_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrowserTabShellWindowsTests.Insights_opens_in_its_one_named_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellWindowReopenPlanTests.Of_two_remembered_windows_on_a_one_window_surface_the_first_reopens_and_the_second_is_dropped, unit:dotnet:Backlog.Desktop.UI.UnitTests.TakeoverSurfaceRegistrationTests.A_surface_with_a_scope_of_its_own_has_one_window_and_never_the_main_windows_screen]
+```
+
+The system SHALL open Insights only in one window of its own, and bring that window forward when Insights is asked for again, unchanged unless a tab is asked for.
+
+#### Scenario: Insights is asked for again
+
+- **Given** the Insights window is open on its Cost tab with `docs` pressed
+- **When** the person presses Insights in the header
+- **Then** the same window comes forward, still on Cost and `docs`
+- **And** no second Insights window opens
+
+### Requirement: The Insights button opens the Insights window
+
+```meta
+type: requirement
+related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/design/interaction-guidelines.md#shell-header]
+tests: integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.Insights_pressed_while_the_main_window_shows_the_Roadmap
+```
+
+The system SHALL open the Insights window, or bring it forward, when the person presses Insights in the header, and leave the main window as it was.
+
+#### Scenario: Insights pressed while the main window shows the Roadmap
+
+- **Given** the main window shows the Roadmap and no Insights window is open
+- **When** the person presses Insights in the header
+- **Then** the Insights window opens
+- **And** the main window still shows the Roadmap
+
+### Requirement: The Insights button's tooltip says whether its window is open
+
+```meta
+type: requirement
+related: [.devbook/design/interaction-guidelines.md#shell-header]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Insights_window_opens, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeDevbookPaneTests.The_Insights_window_closes]
+```
+
+The system SHALL read "Show the Insights window" on the Insights button while that window is open, and "Open Insights" otherwise.
+
+#### Scenario: The Insights window opens
+
+- **Given** no Insights window is open
+- **When** the Insights window opens
+- **Then** the button's tooltip reads "Show the Insights window"
+
+#### Scenario: The Insights window closes
+
+- **Given** the Insights window is open
+- **When** the person closes it
+- **Then** the button's tooltip reads "Open Insights"
+
+### Requirement: A remembered Insights screen opens the last main view
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#4-the-shells-choices-are-stored-as-surface-ids-and-older-names-still-read]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Insights_was_on_screen_last, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Insights_was_stored_as_Dashboard, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.An_insights_surface_an_earlier_build_stored_reads_as_none]
+```
+
+The system SHALL reopen on the view last chosen, and report no error, when the last screen it stored is Insights, or Dashboard, its older name.
+
+#### Scenario: Insights was on screen last
+
+- **Given** the stored last screen is Insights and the view last chosen is Board
+- **When** the app starts
+- **Then** the main window shows Board
+- **And** no error is shown
+
+#### Scenario: Insights was stored as Dashboard
+
+- **Given** an older build stored Dashboard as the last screen, over Board
+- **When** the app starts
+- **Then** the main window shows Board
+- **And** no error is shown
+
+### Requirement: The Insights window has repository chips of its own
+
+```meta
+type: requirement
+related: [.devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/design/interaction-guidelines.md#shell-header]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.A_chip_pressed_in_the_Insights_window, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.A_second_repository_added_with_Ctrl, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.The_only_chip_let_go_of_shows_the_figures_of_every_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.The_brain_chip_narrows_the_insights_window_to_the_brain]
+```
+
+The system SHALL apply to Insights the repository chips pressed in its own window, Brain included, take several with Ctrl, and leave the main window's scope as it was.
+
+#### Scenario: A chip pressed in the Insights window
+
+- **Given** the main window is scoped to `backlog` and the Insights window is open
+- **When** the person presses `docs` in the Insights window
+- **Then** Insights shows the figures of `docs`
+- **And** the main window is still scoped to `backlog`
+
+#### Scenario: A second repository added with Ctrl
+
+- **Given** the Insights window is scoped to `docs`
+- **When** the person presses `backlog` there with Ctrl
+- **Then** Insights shows the figures of both repositories
+
+### Requirement: A remembered Insights window reopens on its own chips
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#7-each-window-keeps-its-own-view-state-and-a-window-reopens-only-when-remembered]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.The_main_window_is_on_another_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.The_Insights_window_was_left_with_no_chip_pressed, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.An_Insights_window_that_is_not_remembered]
+```
+
+The system SHALL reopen a remembered Insights window on the repository chips last pressed in it, and open one that is not remembered on the main window's last scope.
+
+#### Scenario: The main window is on another scope
+
+- **Given** a remembered Insights window was on `docs` and `backlog` when the app closed
+- **And** the main window is on Brain
+- **When** the app starts again
+- **Then** the Insights window reopens on `docs` and `backlog`
+- **And** the main window stays on Brain
+
+#### Scenario: The Insights window was left with no chip pressed
+
+- **Given** no chip was pressed in a remembered Insights window when the app closed
+- **And** the main window is on `docs`
+- **When** the app starts again
+- **Then** the Insights window reopens with no chip pressed
+
+#### Scenario: An Insights window that is not remembered
+
+- **Given** no Insights window is remembered and the main window is on `docs`
+- **When** the person opens Insights
+- **Then** its window opens on `docs`
+
+### Requirement: See usage opens the Insights window on its Sessions tab
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#5-a-jump-goes-through-the-navigator-of-its-window, .devbook/domain/insights/features.md#what-the-sessions-cost-and-shipped]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.No_Insights_window_is_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.The_Insights_window_is_on_another_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.See_usage_pressed_again_after_another_tab_was_picked, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.The_weekly_brief_is_shown]
+```
+
+The system SHALL show the Sessions tab in the Insights window, opened or brought forward, each time the person presses See usage in Sessions.
+
+#### Scenario: No Insights window is open
+
+- **Given** no Insights window is open
+- **When** the person presses See usage in Sessions
+- **Then** the Insights window opens on its Sessions tab
+
+#### Scenario: The Insights window is on another tab
+
+- **Given** the Insights window is open on its Cost tab
+- **When** the person presses See usage in Sessions
+- **Then** the same window comes forward on its Sessions tab
+
+#### Scenario: See usage pressed again after another tab was picked
+
+- **Given** See usage opened the Insights window
+- **And** the person then picked its Cost tab
+- **When** the person presses See usage again
+- **Then** the window shows its Sessions tab
+
+#### Scenario: The weekly brief is shown
+
+- **Given** the Insights window shows the weekly brief
+- **When** the person presses See usage in Sessions
+- **Then** the brief gives way to the Sessions tab
+
+### Requirement: All sessions opens Sessions in the main window
+
+```meta
+type: requirement
+related: [.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#5-a-jump-goes-through-the-navigator-of-its-window]
+tests: integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.All_sessions_pressed_on_the_Sessions_tab
+```
+
+The system SHALL show Sessions in the main window when the person presses All sessions in Insights, and keep the Insights window as it was.
+
+#### Scenario: All sessions pressed on the Sessions tab
+
+- **Given** the Insights window is open on its Sessions tab
+- **When** the person presses All sessions
+- **Then** the main window comes forward on Sessions
+- **And** the Insights window still shows its Sessions tab
+
 ## Six tabs and what each answers
 
 ```meta
@@ -41,10 +237,10 @@ The system SHALL show the dashboard's tabs in the order Overview, Productivity, 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_sections_are_a_tablist_that_opens_on_overview, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.A_pane_opened_again_starts_on_overview]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_sections_are_a_tablist_that_opens_on_overview, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.A_pane_opened_again_starts_on_overview, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWindowTests.A_remembered_window_that_See_usage_opened]
 ```
 
-The system SHALL show the Overview tab each time the dashboard pane opens, whichever tab was shown when it last closed.
+The system SHALL show the Overview tab each time the dashboard pane opens, whichever tab was shown when it last closed, unless it is opened on a tab asked for.
 
 #### Scenario: The first time the pane opens
 
@@ -57,6 +253,14 @@ The system SHALL show the Overview tab each time the dashboard pane opens, which
 - **Given** the person had the Cost tab selected when they closed the dashboard
 - **When** they open the dashboard again
 - **Then** the Overview tab is selected and the Cost tab is not
+
+#### Scenario: A remembered window that See usage opened
+
+- **Given** See usage opened the Insights window on its Sessions tab
+- **And** the person had it remembered
+- **And** the app closed
+- **When** the app starts again
+- **Then** the Insights window reopens on the Overview tab
 
 ### Requirement: The Devbook tab counts the open drift issues
 

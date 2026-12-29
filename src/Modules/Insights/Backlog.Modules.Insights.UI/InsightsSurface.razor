@@ -4,37 +4,38 @@
 @inject IServiceProvider Services
 
 @*
-    Insights as a shell surface (local ADR 0098 §2 and §5): a takeover, in the main
-    window in place of the main view or in a window of its own. What it reads of the
-    window — the repository scope and the hues — comes through the window's
-    InsightsSurfaceWiring. The Sessions tab's link to every session is a jump to the
-    Sessions surface through the window's navigator, offered while the catalog offers
-    that surface. `tab=<id>` opens it on that tab: the Sessions surface's See usage asks
-    for `tab=sessions`.
+    Insights as a shell surface (local ADR 0098 §2 and §5): it fills the one Insights
+    window. What it reads of the window — the repository scope and the hues — comes
+    through the window's InsightsSurfaceWiring. The Sessions tab's link to every session
+    is a jump to the main window's Sessions through this window's navigator, offered while
+    the catalog offers that surface. `tab=<id>` shows that tab, each time it is asked for:
+    the Sessions surface's See usage asks for `tab=sessions`.
 *@
 <InsightsPane RepositoryAliases="@(_wiring?.RepositoryAliases?.Invoke() ?? [])"
                RepositoryColour="@_wiring?.RepositoryColour"
                OnOpenSessions="@OpenSessionsCallback"
-               InitialTab="@InitialTab" />
+               InitialTab="@InitialTab"
+               TabAsk="@Query" />
 
 @code {
     /// <summary>The Sessions surface's id, named here as a string, since Insights
     /// module references no Sessions UI project.</summary>
     private const string SessionsSurfaceId = "sessions";
 
-    /// <summary>The query the surface was shown with: <c>tab=&lt;id&gt;</c> opens it on that
-    /// tab — <c>tab=sessions</c> is a Holding dispatcher's See usage — or nothing.</summary>
+    /// <summary>The query the surface was shown with: <c>tab=&lt;id&gt;</c> shows that tab —
+    /// <c>tab=sessions</c> is a Holding dispatcher's See usage — or nothing. Every ask is a new
+    /// instance, and a re-render hands the same one back.</summary>
     [Parameter]
     public IReadOnlyDictionary<string, string>? Query { get; set; }
 
-    /// <summary>The query key naming the tab Insights opens on.</summary>
+    /// <summary>The query key naming the tab Insights shows.</summary>
     public const string TabKey = "tab";
 
     private string? InitialTab =>
         Query is not null && Query.TryGetValue(TabKey, out var tab) && tab.Length > 0 ? tab : null;
 
-    /// <summary>The shell's close callback, declared because the shell hands it to
-    /// every surface. Unused: Insights draws no close of its own.</summary>
+    /// <summary>Never invoked: Insights only ever fills a window, which closes itself. Declared
+    /// because the shell hands every surface <see cref="ShellSurface.CloseParameter"/>.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
 

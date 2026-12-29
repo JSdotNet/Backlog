@@ -6,7 +6,6 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using AngleSharp.Dom;
 
-using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Sessions.UI;
@@ -224,62 +223,6 @@ public sealed class HomeRepositoryScopeTests
         Chips(component)[1].Click(new MouseEventArgs { CtrlKey = true });
 
         Assert.Equal(["backlog"], state.SelectedRepositoryAliases);
-    }
-
-    /// <summary>
-    /// One repository scope for the whole screen. The dashboard used to carry a
-    /// second select for the same question; it reads the header's scope now — the
-    /// whole of it, in the order taken — and a cleared scope reads as every
-    /// repository.
-    /// </summary>
-    [Fact]
-    public void The_dashboard_follows_the_whole_header_scope()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-
-        Chips(component)[1].Click();
-        Chips(component)[0].Click(new MouseEventArgs { CtrlKey = true });
-
-        component.WaitForElement("[data-testid='insights-toggle-button']").Click();
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='dashboard-panel']"));
-            Assert.Equal(["docs", "backlog"], component.FindComponent<InsightsPane>().Instance.RepositoryAliases);
-        });
-
-        // The chips stay live on the dashboard, and a press there reaches it.
-        Chips(component)[0].Click();
-        component.WaitForAssertion(() =>
-            Assert.Equal(["backlog"], component.FindComponent<InsightsPane>().Instance.RepositoryAliases));
-
-        // Cleared: an empty scope, which the pane reads as all repositories.
-        Chips(component)[0].Click();
-        component.WaitForAssertion(() =>
-            Assert.Empty(component.FindComponent<InsightsPane>().Instance.RepositoryAliases));
-    }
-
-    /// <summary>
-    /// The dashboard shows several repositories at once, so the modifier counts on
-    /// it the way it does on the task list — and the tooltip offers it.
-    /// </summary>
-    [Fact]
-    public void On_the_dashboard_a_modified_press_adds_a_repository()
-    {
-        using var harness = CreateHarness();
-        var component = Render(harness);
-        var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
-
-        Chips(component)[0].Click();
-        component.WaitForElement("[data-testid='insights-toggle-button']").Click();
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='dashboard-panel']")));
-
-        Assert.Contains("Ctrl+click", Chips(component)[1].GetAttribute("title"), StringComparison.Ordinal);
-
-        Chips(component)[1].Click(new MouseEventArgs { CtrlKey = true });
-
-        Assert.Equal(["backlog", "docs"], state.SelectedRepositoryAliases);
     }
 
     /// <summary>
@@ -1772,7 +1715,7 @@ public sealed class HomeRepositoryScopeTests
     }
 
     /// <summary>An owner's centre holding nothing, so the notification centre can open.</summary>
-    private sealed class EmptyNotificationCentre : IScreenDouble
+    internal sealed class EmptyNotificationCentre : IScreenDouble
     {
         public DeviceIdentity ThisDevice { get; } = new(Guid.NewGuid(), "This desktop");
 

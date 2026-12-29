@@ -146,6 +146,22 @@ public class WindowToolsTests
         Assert.Empty(query);
     }
 
+    [Fact]
+    public async Task Insights_opens_in_its_one_window_on_the_tab_named()
+    {
+        var host = new FakeSurfaceWindows();
+        var tools = new WindowTools(FakeSurfaceWindows.Catalog(), host);
+
+        var answer = await tools.OpenAsync("insights", "desktop", tab: "sessions");
+
+        Assert.True(answer.Opened);
+        Assert.Equal("Insights is open in its window.", answer.Answer);
+        Assert.Equal("backlog://window/insights?tab=sessions", answer.BacklogLink);
+        var (surfaceId, query) = Assert.Single(host.Opened);
+        Assert.Equal("insights", surfaceId);
+        Assert.Equal(new Dictionary<string, string> { ["tab"] = "sessions" }, query);
+    }
+
     /// <summary>.devbook/domain/events/requirements.md#requirement-an-assistant-opens-the-events-window-on-an-event</summary>
     [Fact]
     public async Task An_event_is_named()
@@ -257,7 +273,7 @@ public class WindowToolsTests
             var refusal = await Assert.ThrowsAsync<McpException>(() => tools.OpenAsync(surface, target));
 
             Assert.Contains("not available", refusal.Message, StringComparison.Ordinal);
-            Assert.Contains("Available: tasks, board, devbook, brain, calendar, events", refusal.Message, StringComparison.Ordinal);
+            Assert.Contains("Available: tasks, board, devbook, brain, calendar, events, insights", refusal.Message, StringComparison.Ordinal);
         }
 
         Assert.Empty(host.Opened);
