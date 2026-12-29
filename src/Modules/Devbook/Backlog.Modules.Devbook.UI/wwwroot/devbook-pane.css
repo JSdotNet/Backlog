@@ -28,6 +28,16 @@
     margin-bottom: var(--spacing-md);
 }
 
+/* The save alert names a file by its full path, which holds nothing to break on. */
+.devbook-pane__save-error {
+    overflow-wrap: anywhere;
+}
+
+/* A pane lays out no gap between its children; the folder view, a grid, does. */
+.devbook-pane > .devbook-pane__save-error {
+    margin-bottom: var(--spacing-md);
+}
+
 /* .devbook-pane__eyebrow was here until the Devbook panels stopped opening
    with a "Devbook" line and a title of their own. The tab strip names the
    section and the Devbook menu heads its column with the same word, so the

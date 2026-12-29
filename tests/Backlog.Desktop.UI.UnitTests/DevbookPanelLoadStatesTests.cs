@@ -30,6 +30,35 @@ public sealed class DevbookPanelLoadStatesTests
     /// <summary>The panels with an editor.</summary>
     public static TheoryData<string> EditingPanels => ["instructions", "arc42", "design"];
 
+    /// <summary>The panels that tell of a save lost after the editor closed.</summary>
+    public static TheoryData<string> LosingPanels => ["instructions", "design"];
+
+    /// <summary><see cref="LosingPanels"/> by how the save fails; see <see cref="MakeUnwritableAsync"/>.</summary>
+    public static TheoryData<string, string> LostSaves => new()
+    {
+        { "instructions", "deleted" },
+        { "instructions", "held" },
+        { "design", "deleted" },
+        { "design", "held" }
+    };
+
+    /// <summary><see cref="LostSaves"/> by what the repository opened next holds.</summary>
+    public static TheoryData<string, string, string> LostSavesPerRepositoryState => new()
+    {
+        { "instructions", "deleted", "readable" },
+        { "instructions", "held", "readable" },
+        { "instructions", "deleted", "without the folder" },
+        { "instructions", "held", "without the folder" },
+        { "instructions", "deleted", "unreadable" },
+        { "instructions", "held", "unreadable" },
+        { "design", "deleted", "readable" },
+        { "design", "held", "readable" },
+        { "design", "deleted", "without the folder" },
+        { "design", "held", "without the folder" },
+        { "design", "deleted", "unreadable" },
+        { "design", "held", "unreadable" }
+    };
+
     /// <summary>The panels that take their content off screen while they load it.</summary>
     public static TheoryData<string> BlankingPanels => ["instructions", "arc42"];
 
@@ -760,6 +789,191 @@ public sealed class DevbookPanelLoadStatesTests
         Assert.Equal("Saved", component.Find("[data-testid='devbook-chapter-save-state']").TextContent.Trim());
         Assert.Equal(typed, component.Find("textarea").GetAttribute("value"));
         Assert.Empty(component.FindAll($"[data-testid='{panel}-load-error']"));
+    }
+
+    /// <summary>.devbook/design/interaction-guidelines.md#error-states</summary>
+    [Theory]
+    [MemberData(nameof(LostSaves))]
+    public async Task Done_tells_in_the_panel_which_file_was_not_saved_and_why(string panel, string failure)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        await using var context = Context(workspace, workspace.Folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        using var unwritable = await MakeUnwritableAsync(ChapterFile(workspace, panel), failure);
+
+        await component.ClickAsync(Control(panel, "done"));
+
+        await AssertToldInThePanelAsync(component, panel, toasts);
+        Assert.Empty(component.FindAll("textarea"));
+    }
+
+    [Theory]
+    [MemberData(nameof(LostSaves))]
+    public async Task A_lost_save_stays_told_when_the_folder_is_read_again(string panel, string failure)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        var folders = new FlakyDevbookFolderSource(workspace.Folders);
+        await using var context = Context(workspace, folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        using var unwritable = await MakeUnwritableAsync(ChapterFile(workspace, panel), failure);
+        await component.ClickAsync(Control(panel, "done"));
+        await AssertToldInThePanelAsync(component, panel, toasts);
+
+        var reads = folders.ContentReads;
+        var renders = component.RenderCount;
+        workspace.Folders.NotifyContentChanged();
+
+        await Polling.WaitUntilAsync(() => Task.FromResult(folders.ContentReads > reads && component.RenderCount > renders));
+        await AssertToldInThePanelAsync(component, panel, toasts);
+    }
+
+    [Theory]
+    [MemberData(nameof(LostSaves))]
+    public async Task Opening_another_file_tells_above_it_which_file_was_not_saved(string panel, string failure)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        WriteChapter(workspace.RepositoryPath, OtherChapter(panel), "# The other file\n\nProse.\n");
+        await using var context = Context(workspace, workspace.Folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        using var unwritable = await MakeUnwritableAsync(ChapterFile(workspace, panel), failure);
+
+        await ShowAsync(component, DevbookWorkspace.Alias, OtherFile(panel));
+
+        await component.WaitForAssertionAsync(() => Assert.Contains("The other file", component.Markup, StringComparison.Ordinal));
+        await AssertToldInThePanelAsync(component, panel, toasts);
+    }
+
+    [Theory]
+    [MemberData(nameof(LostSavesPerRepositoryState))]
+    public async Task Opening_another_repository_tells_which_file_was_not_saved(string panel, string failure, string otherRepository)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        AddOtherRepository(workspace);
+        if (otherRepository == "without the folder") Directory.Delete(Path.Combine(workspace.SecondRepositoryPath, panel == "design" ? ".design" : ".github"), recursive: true);
+        var folders = new FlakyDevbookFolderSource(workspace.Folders);
+        await using var context = Context(workspace, folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        using var unwritable = await MakeUnwritableAsync(ChapterFile(workspace, panel), failure);
+        if (otherRepository == "unreadable") folders.FailuresLeft = int.MaxValue;
+
+        await ShowAsync(component, "other");
+
+        await AssertToldInThePanelAsync(component, panel, toasts);
+        Assert.Equal(otherRepository == "unreadable", component.FindAll($"[data-testid='{panel}-load-error']").Count == 1);
+    }
+
+    /// <summary>The other repository has a file of the same name, and it is on screen.</summary>
+    [Theory]
+    [MemberData(nameof(LostSaves))]
+    public async Task Opening_another_repository_tells_that_the_file_not_saved_is_the_first_ones(string panel, string failure)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        AddOtherRepository(workspace);
+        await using var context = Context(workspace, workspace.Folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        var file = Path.GetFullPath(ChapterFile(workspace, panel));
+        using var unwritable = await MakeUnwritableAsync(file, failure);
+
+        await ShowAsync(component, "other");
+
+        await AssertToldInThePanelAsync(component, panel, toasts);
+        Assert.Contains(file, component.Find(LostSaveAlert(panel)).TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(LostSaves))]
+    public async Task Leaving_the_area_raises_one_error_toast_that_says_which_file_was_not_saved_and_why(string panel, string failure)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        await using var context = Context(workspace, workspace.Folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        using var unwritable = await MakeUnwritableAsync(ChapterFile(workspace, panel), failure);
+
+        await context.DisposeComponentsAsync();
+
+        var toast = Assert.Single(toasts.Visible);
+        Assert.Equal(ToastSeverity.Error, toast.Severity);
+        AssertNamesFileAndReason(panel, toast.Message);
+    }
+
+    [Theory]
+    [MemberData(nameof(LosingPanels))]
+    public async Task Edit_takes_down_the_alert_of_a_lost_save(string panel)
+    {
+        using var workspace = CreateWorkspaceWithEveryFolder();
+        await using var context = Context(workspace, workspace.Folders);
+        var toasts = AddToasts(context);
+        var component = await RenderEditorAsync(context, panel);
+        await component.InputAsync("textarea", Typed);
+        using var unwritable = await MakeUnwritableAsync(ChapterFile(workspace, panel), "held");
+        await component.ClickAsync(Control(panel, "done"));
+        await AssertToldInThePanelAsync(component, panel, toasts);
+
+        await component.ClickAsync(Control(panel, "edit"));
+
+        await component.WaitForAssertionAsync(() => Assert.NotEmpty(component.FindAll("textarea")));
+        Assert.Empty(component.FindAll(LostSaveAlert(panel)));
+    }
+
+    private const string Typed = "# Rewritten\n\nTyped and never saved.\n";
+
+    private static ToastChannel AddToasts(BunitContext context)
+    {
+        var toasts = new ToastChannel();
+        context.Services.AddSingleton<IToastChannel>(toasts);
+        return toasts;
+    }
+
+    private static string LostSaveAlert(string panel) => $"[data-testid='{panel}-chapter-save-error']";
+
+    /// <summary>The file <see cref="WriteChapter"/> puts beside the panel's own, from the repository's root.</summary>
+    private static string OtherChapter(string panel) => panel == "design" ? ".design/other.md" : ".github/instructions/other.instructions.md";
+
+    /// <summary><see cref="OtherChapter"/> as the host names it.</summary>
+    private static string OtherFile(string panel) => panel == "design" ? "other.md" : OtherChapter(panel);
+
+    private static async Task AssertToldInThePanelAsync(IRenderedComponent<IComponent> component, string panel, ToastChannel toasts)
+    {
+        await component.WaitForAssertionAsync(() => AssertNamesFileAndReason(panel, component.Find(LostSaveAlert(panel)).TextContent));
+        Assert.Equal("alert", component.Find(LostSaveAlert(panel)).GetAttribute("role"));
+        Assert.Empty(toasts.Visible);
+    }
+
+    private static void AssertNamesFileAndReason(string panel, string message) =>
+        Assert.Matches($@"^Could not save .*{(panel == "design" ? @"README\.md" : @"copilot-instructions\.md")}\. \S", message);
+
+    /// <summary>Makes every write of the file fail: <c>deleted</c> at once, <c>held</c> only at the
+    /// replace, with a reason that does not name the file. Held lasts until disposed.</summary>
+    private static async Task<IDisposable?> MakeUnwritableAsync(string path, string failure)
+    {
+        if (failure == "held") return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        // A panel's own read may still have the file open.
+        await Polling.WaitUntilAsync(() =>
+        {
+            try
+            {
+                File.Delete(path);
+                return Task.FromResult(true);
+            }
+            catch (IOException)
+            {
+                return Task.FromResult(false);
+            }
+        });
+        return null;
     }
 
     /// <summary>What each panel shows once its folder did read. The workspace

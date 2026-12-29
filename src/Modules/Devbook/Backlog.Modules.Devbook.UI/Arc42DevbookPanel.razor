@@ -157,7 +157,7 @@
                 @* Only what is not in the file sits outside the file view: a save that
                    failed. Header, state and outline are the file view's, drawn from the
                    file, so they cannot disagree with it. *@
-                <Alert Message="@_chapterSaveError" TestId="arc42-chapter-save-error" Role="status" />
+                <Alert Message="@_chapterSaveError" CssClass="devbook-pane__save-error" TestId="arc42-chapter-save-error" Role="status" />
 
                 @* Body is the file's own text, passed only when the chapter read off
                    disk; otherwise the catalog's parsed content is the read-only body.

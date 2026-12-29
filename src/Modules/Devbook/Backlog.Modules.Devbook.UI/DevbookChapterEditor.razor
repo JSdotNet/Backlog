@@ -66,9 +66,13 @@
     /// editor's own past and never news.</summary>
     private readonly List<string> _landedTexts = [];
 
-    /// <summary>The chapters with a write out, one entry per write. Not the save state, which an
-    /// earlier write ends while a later one still waits its turn.</summary>
-    private readonly List<DevbookChapterRef> _writesOut = [];
+    /// <summary>The chapters with a write out and the load each text was typed in, one entry per
+    /// write. Not the save state, which an earlier write ends while a later one still waits its turn.</summary>
+    private readonly List<(DevbookChapterRef Chapter, int Load)> _writesOut = [];
+
+    /// <summary>The number of the latest <see cref="LoadBuffer"/>. A save belongs to the load its
+    /// text was typed in: a chapter left and opened again holds other text under the same name.</summary>
+    private int _load;
 
     private string? _error;
     private SaveState _saveState = SaveState.Idle;
@@ -177,11 +181,11 @@
     public EventCallback OnSaved { get; set; }
 
     /// <summary>
-    /// Raised when a save failed after this surface stopped being able to say so
-    /// itself — the pane closed, or the panel swapped the editor out from under a
-    /// write in flight. A failure while the editor is still on screen is reported
-    /// where it belongs, beside the indicator, and does not come through here.
+    /// Raised once for a text that was not saved and that this surface no longer shows,
+    /// because the editor closed or moved to another chapter. The message names the file
+    /// and the reason. The text is given up: no later flush writes it.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#optimistic-ui</remarks>
     [Parameter]
     public EventCallback<string> OnSaveFailed { get; set; }
 
@@ -252,7 +256,7 @@
                 _seenInitialText = InitialText;
 
                 // A write that is out carries newer text than anything read before it lands.
-                var writing = _writesOut.Exists(chapter => IsSameChapter(chapter, _loadedChapter));
+                var writing = _writesOut.Exists(write => IsSameChapter(write.Chapter, _loadedChapter));
                 if (!TakeLandedText(InitialText) && !_editing && !_pendingSave && !writing) LoadBuffer();
             }
 
@@ -262,8 +266,11 @@
         // Navigating to another chapter is a flush trigger like blur is: the
         // pending save belongs to the chapter that is leaving, and the writer
         // still has the ref that names it, so it goes to disk before the buffer
-        // points anywhere else.
-        await FlushPendingAsync();
+        // points anywhere else. Again for text typed while that flush was out.
+        while (_pendingSave && !IsSameChapter(_loadedChapter, Chapter)) await FlushPendingAsync();
+
+        // The host came back to this chapter during the flush: the buffer is still its text.
+        if (IsSameChapter(_loadedChapter, Chapter)) return;
 
         _loadedChapter = Chapter;
         _editing = false;
@@ -287,6 +294,7 @@
     /// same string.</summary>
     private void LoadBuffer()
     {
+        _load++;
         _buffer = InitialText ?? string.Empty;
         _seenInitialText = InitialText;
         _landedTexts.Clear();
@@ -332,15 +340,19 @@
 
     /// <summary>
     /// The debounce's own save, and the only save path with no caller to hand a
-    /// failure back to, so an exception <see cref="SaveAsync"/> did not anticipate is
-    /// caught here and reported like every save failure.
+    /// failure back to, so an exception <see cref="SaveAsync"/> let through is caught
+    /// here. That is always the host's own, after a write that landed.
     /// </summary>
     private async Task OnDebounceElapsedAsync()
     {
+        DevbookChapterRef? chapter = null;
+        var load = 0;
         try
         {
             await InvokeAsync(async () =>
             {
+                chapter = _loadedChapter;
+                load = _load;
                 await SaveAsync();
                 StateHasChanged();
             });
@@ -353,7 +365,7 @@
         }
         catch (Exception ex)
         {
-            await ReportSaveFailureAsync(ex);
+            await ReportSaveFailureAsync(ex, chapter, load, lost: false);
         }
     }
 
@@ -373,17 +385,18 @@
         _error = null;
         if (!_disposed) StateHasChanged();
 
-        // Captured before the write, because all three can move while it is in
+        // Captured before the write, because all of these can move while it is in
         // flight: nothing stops the author typing on, and nothing stops another
         // save queueing behind this one.
         var chapter = _loadedChapter;
+        var load = _load;
         var written = _buffer;
         var baseline = _baseline;
+        DevbookChapterWriteResult? result = null;
 
         try
         {
-            DevbookChapterWriteResult? result = null;
-            _writesOut.Add(chapter);
+            _writesOut.Add((chapter, load));
             try
             {
                 using (_edits?.Saving(chapter.FullPath))
@@ -393,22 +406,25 @@
             }
             finally
             {
-                _writesOut.Remove(chapter);
-                if (result is null) KeepUnsaved(chapter, written);
+                _writesOut.Remove((chapter, load));
+                if (result is null) KeepUnsaved(chapter, load, written);
             }
 
-            if (IsSameChapter(chapter, _loadedChapter)) _landedTexts.Add(result.Text);
-            AdoptWrite(written, result);
-            _saveState = SaveState.Saved;
+            if (load == _load)
+            {
+                _landedTexts.Add(result.Text);
+                AdoptWrite(written, result);
+                _saveState = SaveState.Saved;
+            }
 
             if (!_disposed) await RaiseSavedAsync();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (result is null || ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
             // Never silently: the indicator says "Could not save" and the reason
             // is shown beside it, because the alternative is an editor that looks
             // saved and is not.
-            await ReportSaveFailureAsync(ex);
+            await ReportSaveFailureAsync(ex, chapter, load, lost: result is null && !IsAnsweredFor(load, written));
         }
         finally
         {
@@ -417,17 +433,26 @@
     }
 
     /// <summary>Counts the text of a failed write as unsaved again, so the next flush writes it.
-    /// Not when the buffer has moved on, or while another write of the chapter is out and answers
-    /// for it. Starts no timer: a file that stays unwritable would be tried forever.</summary>
+    /// Not when newer text answers for it, or when the editor no longer shows the chapter and the
+    /// host is told. Starts no timer: a file that stays unwritable would be tried forever.</summary>
     /// <remarks>Rule: .devbook/design/interaction-guidelines.md#optimistic-ui</remarks>
-    private void KeepUnsaved(DevbookChapterRef chapter, string written)
+    private void KeepUnsaved(DevbookChapterRef chapter, int load, string written)
     {
-        if (!IsSameChapter(chapter, _loadedChapter)) return;
-        if (!string.Equals(_buffer, written, StringComparison.Ordinal)) return;
-        if (_writesOut.Exists(other => IsSameChapter(other, chapter))) return;
+        if (!Shows(chapter, load) || IsAnsweredFor(load, written)) return;
 
         _pendingSave = true;
     }
+
+    /// <summary>Whether newer text of the same load is in the buffer or on its way to disk. Writes
+    /// take their turn in order, so one still out is the newer.</summary>
+    private bool IsAnsweredFor(int load, string written) =>
+        (load == _load && !string.Equals(_buffer, written, StringComparison.Ordinal))
+        || _writesOut.Exists(other => other.Load == load);
+
+    /// <summary>Whether a failure of a text typed in that load can be shown here. Asks the parameter
+    /// too, which names the next chapter while the flush of the one being left is still out.</summary>
+    private bool Shows(DevbookChapterRef? chapter, int load) =>
+        !_disposed && load == _load && IsSameChapter(chapter, Chapter);
 
     /// <summary>Raises <see cref="OnSaved"/>. A folder the host cannot read again says nothing
     /// about the write, which has landed, so the chapter stays saved; any other failure is a
@@ -483,28 +508,38 @@
 
     /// <summary>
     /// The one place a failed save becomes visible: the indicator and its alert while
-    /// the editor is on screen, else the host through <see cref="OnSaveFailed"/>.
+    /// the editor shows the chapter, else the host through <see cref="OnSaveFailed"/>.
     /// </summary>
-    private async Task ReportSaveFailureAsync(Exception ex)
+    /// <param name="lost">Whether text is unsaved with no newer text answering for it.</param>
+    private async Task ReportSaveFailureAsync(Exception ex, DevbookChapterRef? chapter, int load, bool lost)
     {
-        _saveState = SaveState.Failed;
-        _error = ex.Message;
-
-        if (!_disposed)
+        if (Shows(chapter, load))
         {
+            _saveState = SaveState.Failed;
+            _error = ex.Message;
+
             try
             {
                 await InvokeAsync(StateHasChanged);
+                return;
             }
             catch (ObjectDisposedException)
             {
-                // Disposed between the check and the dispatch. The host callback
-                // below is then the only route left, and it is taken next.
+                // Disposed between the check and the dispatch, so the host is told instead.
                 _disposed = true;
+                if (lost) _pendingSave = false;
             }
         }
 
-        if (_disposed && OnSaveFailed.HasDelegate) await OnSaveFailed.InvokeAsync(ex.Message);
+        if (lost && chapter is not null) await OnSaveFailed.InvokeAsync(LostMessage(chapter, ex.Message));
+    }
+
+    /// <summary>Names the file by its full path, since another repository or area can have one of
+    /// the same name, and by its short one where the reason already holds the full path.</summary>
+    private static string LostMessage(DevbookChapterRef chapter, string reason)
+    {
+        var file = reason.Contains(chapter.FullPath, StringComparison.OrdinalIgnoreCase) ? chapter.RelativePath : chapter.FullPath;
+        return $"Could not save {file}. {reason}";
     }
 
     private static bool IsSameChapter(DevbookChapterRef? left, DevbookChapterRef? right)
@@ -519,7 +554,7 @@
     /// Closing the pane must not be the one gesture that loses the last 750 ms of
     /// typing, so disposal is a flush trigger too — awaited, which is why this is
     /// IAsyncDisposable rather than IDisposable. A failure reports through
-    /// <see cref="OnSaveFailed"/>, which reaches a host only when one outlives this editor.
+    /// <see cref="OnSaveFailed"/>.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
