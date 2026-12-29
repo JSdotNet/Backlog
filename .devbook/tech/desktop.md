@@ -145,8 +145,8 @@ The `ModelContextProtocol` packages behind the MCP servers this repository ships
   `ModelContextProtocol`.
   `ModelContextProtocol.AspNetCore` in the desktop head and its web harness hosts
   the Streamable HTTP endpoint that agents reach as the `backlog` server. Dev PCs
-  and its web harness host their own server with it
-  ([ADR 0103 §6](../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#6-its-own-mcp-server)),
+  and its web harness host their own server with it until the app is retired
+  ([ADR 0103 §8](../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#8-the-second-app-is-retired)),
   and `Backlog.Sync.Api` hosts the remote `/mcp` endpoint (local ADR 0093 §19).
 - **Why** — the server lives inside the running app
   ([local ADR 0093 §1](../architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback)),

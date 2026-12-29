@@ -224,11 +224,16 @@ flowchart LR
     Run --> Done[Done, failed, and the checklist by hand]
 ```
 
-Set up a new PC from start to finish with the app alone. Each row of the list names the rows
-it needs, and the run follows that order; a failed step holds back only the steps that need
-it. Windows asks once per administrator step while the app itself runs without those rights.
-When a step needs a restart, the run continues after sign-in. The person can restart later;
-only the steps that need the restart wait for it.
+Set up a new PC from start to finish, once Backlog is installed, which opens without a sign-in.
+Each row names the rows it needs, and the run follows that order; a failed step
+holds back only the steps that need it. Windows asks once per administrator step while Backlog
+itself runs without those rights. After a restart and sign-in, Windows opens Backlog on the Dev
+PCs window and the run continues. The person can restart later; only the steps that need it wait.
+
+While the old Dev PCs app is installed, the window is read-only. It says why and offers to
+uninstall that app.
+
+> **Not built yet:** today the Dev PCs app does the run, without Backlog.
 
 ### Script steps
 
@@ -334,20 +339,20 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
 related: [.devbook/domain/dev-pc-management/requirements.md#settings, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
-Set what is this PC's own, beside where the list comes from, the disk limits and the MCP server:
+Set what is this PC's own, beside where the list comes from and the disk limits.
 
-- [Different on this PC](requirements.md#requirement-settings-lists-what-this-pc-switched-itself)
-  lists each entry this PC switched on or off itself. A switch on the tool list page keeps this
-  PC's choice whatever the list says later. Switching on an entry with named hosts
-  [follows the list](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names).
-  [Follow the list](requirements.md#requirement-follow-the-list-takes-this-pcs-choice-out) gives
-  the entry back to the list; what is then missing or left over shows on the Overview.
-- [App updates](requirements.md#requirement-settings-says-whether-dev-pcs-is-up-to-date) says
-  whether Dev PCs is up to date and checks again when asked. Windows offers the update when Dev
-  PCs starts.
-- [Backlog](requirements.md#requirement-settings-opens-backlog-when-it-is-installed) says whether
-  Backlog is on this PC and opens it. Backlog's header
-  [links back](requirements.md#requirement-backlogs-header-links-to-dev-pcs).
+[Different on this PC](requirements.md#requirement-settings-lists-what-this-pc-switched-itself)
+lists each entry this PC switched on or off itself. A switch on the tool list page keeps this
+PC's choice whatever the list says later. Switching on an entry with named hosts
+[follows the list](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names).
+[Follow the list](requirements.md#requirement-follow-the-list-takes-this-pcs-choice-out) gives
+the entry back to the list; what is then missing or left over shows on the Overview.
+
+> **Not built yet:** today Settings also holds the [MCP server](#mcp-server),
+> [App updates](requirements.md#requirement-settings-says-whether-dev-pcs-is-up-to-date) for the
+> Dev PCs app, and a [Backlog section](requirements.md#requirement-settings-opens-backlog-when-it-is-installed)
+> that opens Backlog. Backlog's header
+> [links to that app](requirements.md#requirement-backlogs-header-links-to-dev-pcs).
 
 ## Disk space
 
@@ -357,16 +362,17 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
 related: [.devbook/domain/dev-pc-management/requirements.md#disk-space, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
-Notice a drive running full and free space without losing work. The app checks each drive on
-start and every hour while open, and warns under Needs you below a limit per drive: 15% free
-until the person changes it. The warning opens the worktrees that can
-go, each with its size, beside those that stay and why. The person chooses and confirms; the
-app shows the space freed and what it could not remove, to try again. It deletes nothing by
-itself, and the branches stay. A worktree can go with no open changes and its branch
-merged or gone on the remote, unless
+Notice a drive running full and free space without losing work. Dev PCs checks each drive when
+its window opens and hourly until it closes. It warns under Needs you below a limit per drive:
+15% free by default. The warning opens the worktrees that can go, with their
+sizes, beside those that stay and why. The person confirms a choice, then sees the space freed and
+what to retry. Nothing is deleted by itself, and branches stay. A worktree can go with no open
+changes and its branch merged or gone on the remote, unless
 [another repository](requirements.md#requirement-a-worktree-with-another-repository-inside-it-is-kept) or, with an older
 Git, [a folder link](requirements.md#requirement-a-worktree-with-a-folder-link-is-kept-while-git-may-follow-the-link)
 is inside it.
+
+> **Not built yet:** today the Dev PCs app checks at start.
 
 ### Worktrees in use
 
@@ -412,16 +418,20 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
 related: [.devbook/domain/dev-pc-management/requirements.md#mcp-server, .devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 ```
 
-Let an AI session on this PC work with the tool list through Dev PCs' own MCP server, while Dev
-PCs is open. The session can read:
+Let an AI session on this PC work with the tool list through Backlog's MCP server. The session can
+read:
 
 - the list's entries, by kind and by host, each with its state here;
 - this PC's status;
 - the output of the last run.
 
 It can also add, change or remove an entry when the list is read from a checkout, under the rules
-the screens follow. Installing, updating and running a setup step stay a click in the app. The
-person registers the server with Claude from Settings.
+the screens follow. While the window is [read-only](#setup-run), such a change is turned down with
+that reason. Installing, updating and running a setup step stay a click in the window.
+
+> **Not built yet:** today Dev PCs has a server of its own, which answers while the app is open. The
+> person [registers it with Claude](requirements.md#requirement-registering-with-claude-changes-only-dev-pcs-own-entry)
+> from Settings.
 
 ## Security
 

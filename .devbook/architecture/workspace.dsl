@@ -75,6 +75,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
                     "code" "src/Core/Backlog.UI.Components"
                 }
             }
+            devPc = component "Dev PC Management" "Sets up this PC and keeps its tools up to date, in one window; not built: today it runs in the Dev PCs app." ".NET" "Supporting"
             workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
             persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON" {
                 properties {
@@ -173,6 +174,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.devbook "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.brain "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.insights "Offers the pane"
+        backlog.desktop.shell -> backlog.desktop.devPc "Offers the window; not built"
         backlog.desktop.shell -> backlog.devPcs "Opens the app, or its install page" "devpcs:// link"
         backlog.devPcs.devPc -> backlog.desktop.shell "Opens the app" "backlog:// link"
         backlog.desktop.shell -> backlog.desktop.sessions "Offers the pane"
@@ -213,6 +215,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.mcp -> backlog.desktop.inbox "Lists, reads, archives and captures inbox items"
         backlog.desktop.mcp -> backlog.desktop.events "Adds knowledge events"
         backlog.desktop.mcp -> backlog.desktop.notifications "Tells and asks the person"
+        backlog.desktop.mcp -> backlog.desktop.devPc "Reads the tool list, this PC's status and a step's output, and edits the list; not built"
         backlog.desktop.mcp -> backlog.desktop.shell "Opens a window"
         backlog.desktop.mcp -> backlog.desktop.factory "Answers the delivery sequencer: configuration, next step, step completion and gates, under factory:sequence"
         backlog.desktop.factory -> backlog.desktop.persistence "Keeps configurations, autonomy records, runs and the merge queue as JSON files" "file system"
@@ -229,6 +232,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.sessions -> codingAgents "Reads session transcripts" "file system"
         backlog.desktop.work -> codingAgents "Starts a Copilot session" "CLI"
         backlog.devPcs.devPc -> codingAgents "Writes tool configuration" "file system"
+        backlog.desktop.devPc -> codingAgents "Writes tool configuration; not built" "file system"
         backlog.desktop.shell -> codingAgents "Registers Backlog's MCP server and question hooks in each Claude folder" "file system"
         codingAgents -> backlog.desktop.mcp "Calls tools" "HTTP on loopback"
         backlog.desktop.factory -> github "Reads the default branch's autonomy ceiling and safeguards" "HTTPS"

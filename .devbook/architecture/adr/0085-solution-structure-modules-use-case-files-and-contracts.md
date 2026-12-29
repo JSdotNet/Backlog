@@ -1,7 +1,7 @@
 # ADR 0085: Solution structure: modules, use-case files and contracts
 
 ```meta
-date: 2026-12-27
+date: 2026-12-28
 related: [".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/architecture/adr/guidelines/0004-solution-structure.md", ".devbook/architecture/adr/guidelines/0005-persistence.md", ".devbook/architecture/adr/guidelines/0007-application-layer.md", ".devbook/architecture/adr/guidelines/0010-frontend.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/architecture/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/architecture/05-building-block-view.md", ".devbook/architecture/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.devPcs.devPc, backlog.desktop.sync]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.factory, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
@@ -22,7 +22,10 @@ inherited ADRs 0004, 0005, 0007 and 0010 to this repository and keeps the differ
 Every bare ADR number below means the local one.
 
 The sections below are built, with §11 as Sync's own layout, and the steps that carried them have
-landed. This table names what the code does differently, or only in part, and what settles each row:
+landed. Not yet built is the decision of 2026-12-28: Dev PCs is one window of Backlog, and its tools
+join Backlog's MCP server (§3, §6). Today it is a second app with a server of its own.
+
+This table names what the code does differently, or only in part, and what settles each row:
 
 | Section | Today | Settled by |
 | --- | --- | --- |
@@ -120,9 +123,9 @@ not to a context.
 ```
 
 - **Machine.** Sessions owns the **Machine** and the machine list, over Sync's device identity:
-  session records fill the list, and Insights reads it from there. Dev PCs, a second app since
-  ADR 0103, owns no Machine and needs no machine identity: its host hands it a key for this PC's
-  own folder.
+  session records fill the list, and Insights reads it from there. Dev PCs, one
+  window of Backlog (ADR 0103), owns no Machine and needs no machine identity: its host hands it a
+  key for this PC's own folder.
 - **Talk notes.** When an event is marked Harvested, each linked Talk note is written as a new
   note in the Brain's inbox, the event links it by that Brain path, and the Inbox note is
   archived. A path that `tend-brain` later files away shows as missing, and the person relinks
@@ -332,10 +335,11 @@ A command or query that other code sends is declared in `.Contracts` instead (§
   the tool's payload and refuses with the `McpException` a session reads. The wire records
   several tools share stay in `<Area>/Mcp/`, with the helpers their handlers share. An old tool
   name still listed is a use case of its own, as `GetRoadmap` beside `GetPlannedWork`.
-- **`DevPcsMcpTools` is the one exception in a module.** The six tools of the Dev PCs app's own server are one
-  class in `Backlog.Modules.DevPc`'s `Mcp/`. They read the list that app has open, which Backlog's
-  hosts do not compose. A person accepted this on 2026-12-23
-  ([PR #2852](https://github.com/JSdotNet/Backlog/pull/2852)).
+- **`DevPcsMcpTools` is the one exception in a module.** The six tools of Dev PCs (ADR 0103 §6) are one
+  class in `Backlog.Modules.DevPc`'s `Mcp/`, because they share the one list Dev PCs has open. A
+  person accepted this on 2026-12-23
+  ([PR #2852](https://github.com/JSdotNet/Backlog/pull/2852)), when a second reason also held:
+  Backlog's hosts did not compose that list. Joining Backlog's server ends that second reason.
 
 Work's Tasks area is the pattern every later module follows:
 

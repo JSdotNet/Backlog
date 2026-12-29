@@ -627,4 +627,5 @@ stateDiagram-v2
 - **A second launch finds the running app.** A plain launch is redirected to the running instance, as a `backlog://` link already is, so two apps never compete for the MCP port.
 - **The first hide says where the app went.** A one-time toast says Backlog is still running in the tray.
 - **Start at sign-in enters Hidden directly.** The MSIX `StartupTask` starts the app with no window, so the tools are up before the first session. The setting is off by default and works only in the installed app.
+- **A saved setup run opens Dev PCs after sign-in.** Windows opens Backlog on the Dev PCs window, which continues the run ([ADR 0103 §2](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#2-version-1-sets-up-the-whole-pc)). That also happens when the main window starts hidden, or when Start at sign-in already started the app. Not built yet: today Windows opens the Dev PCs app.
 - **Exiting is the only way out.** Quit, sign-out, shutdown and an MSIX update all flush, close every window and remove the icon. With the tray setting off, a close goes there too.

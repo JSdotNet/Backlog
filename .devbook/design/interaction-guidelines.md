@@ -603,8 +603,8 @@ related: [".devbook/design/accessibility.md#focus-visibility", ".devbook/design/
   - The desktop header's Brain chip is a member like any other.
   - A Devbook window has repository chips of its own and shows one repository, so
     they take one value and no modifier. The Calendar and Insights windows have
-    chips of their own that take several. The Brain and Events windows have no
-    chips ([Shell Header](#shell-header)).
+    chips of their own that take several. The Brain, Events and Dev PCs windows
+    have no chips ([Shell Header](#shell-header)).
   - The anchor carries `aria-current="true"` and a layout-neutral mark, only
     while a second chip is pressed. The chip's tooltip names the modifier, since nothing else on screen does.
   - A plural scope exists only while a surface that can show several values is
@@ -928,10 +928,11 @@ question. Below it the workspace shows one **main view** or a **takeover**, as
 local [ADR 0098 §3](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)
 decides; any surface can also open in its own window, as local
 [ADR 0098](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
-The Devbook, the Brain, the Calendar, Events and Insights open only in windows of
-their own (ADR 0098 §6).
+The Devbook, the Brain, the Calendar, Events, Insights and Dev PCs open only in
+windows of their own (ADR 0098 §6).
 
-> **Not built yet:** the windows of the Calendar, Events and Insights. Today the
+> **Not built yet:** the windows of the Calendar, Events, Insights and Dev PCs.
+> Today the header's last item is a link to the separate Dev PCs app. The
 > Calendar is a view, with a tab after the repository scope. Events is a takeover
 > toggle beside that tab, and Insights leads the remaining takeovers. Each has an
 > **Open in new window** button, and Calendar and Insights lead with a glyph. Their
@@ -966,7 +967,7 @@ control, and each MUST look and act as its kind:
 | Remaining takeovers | `Notifications`, `Atlas`, each under its own flag | A loose group, rendered while one of them is offered. |
 | One-window buttons | `Calendar`, `Events` under `events`, `Insights`; after every takeover, behind a divider | Quiet options: a press opens the surface's one window, or brings it forward; none is ever pressed. |
 | Devbook button | `Devbook`, after `Insights` | A quiet option: a press opens a new Devbook window; it is never pressed. |
-| Dev PCs link | `Dev PCs`, last | A quiet option: a press opens the Dev PCs app; it is never pressed. |
+| Dev PCs button | `Dev PCs`, last | A quiet option: a press opens the one Dev PCs window, or brings it forward; it is never pressed. |
 
 - **View switch:** a view is never closed (ADR 0098 §3). Work's [Goals
   view](../domain/work/features.goals.md#the-goals-view) leads it, always
@@ -979,9 +980,9 @@ control, and each MUST look and act as its kind:
 - **Devbook button:** it is there whatever the scope holds, and whether or not
   a repository has a devbook. The window opens with no repository chosen, whatever
   the scope: it shows its repository chips and asks the reader to pick one.
-- **Dev PCs link:** it is a link, not a button, and carries nothing more (local
-  ADR 0103 §8). It, the Devbook button and the one-window buttons are the last
-  group whichever features are on. The one thin divider before them is decorative.
+- **Dev PCs button:** it is there whichever features are on (local ADR 0103 §1). A
+  press leaves the scope and the main view as they were. It, the Devbook button and
+  the one-window buttons are the last group. The one thin divider before them is decorative.
   All are drawn as quiet options (`#group-shape-says-cardinality`).
 - **Brain button:** it is the header's only control that opens the Brain window.
   - It is there with no Brain folder set, and under a takeover. A press leaves
@@ -991,7 +992,7 @@ control, and each MUST look and act as its kind:
   - Its target size is a recorded exception
     (`accessibility.md#target-sizes-and-text`).
 - **An open entry stays open:** focus moving to another header control closes the
-  entry open in the Tasks view. Pressing the Devbook, the Brain or a one-window
+  entry open in the Tasks view. Pressing the Devbook, the Brain, Dev PCs or a one-window
   button MUST NOT, since the reader goes on reading beside it. The entry then stays
   open until the reader closes it or the focus leaves the Tasks view again.
 - **Sessions group:** it holds the Sessions context's session list and the pull
@@ -1011,7 +1012,7 @@ control, and each MUST look and act as its kind:
 | A surface draws no close of its own | A surface MUST NOT draw a close (✕) button that leaves the surface itself, in the main window or a popped-out one (ADR 0098 §6). A close for something inside it — an entry panel, a dialog, a sheet — stays. |
 | The atlas returns where it was opened | The **Atlas** takeover's Escape and second press MUST return to the surface it opened over. |
 | Nothing reads pressed under a takeover | During a takeover, or while the Inbox has the screen, no view option reads pressed. |
-| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button, except the Devbook, Brain and one-window buttons, whose press opens a window (ADR 0098 §2 and §6). |
+| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button, except the Devbook, Brain, Dev PCs and one-window buttons, whose press opens a window (ADR 0098 §2 and §6). |
 | A popped-out window has a slim header | A popped-out window MUST draw a slim header, with no view switch or takeover options. |
 | A popped-out window is remembered by its bookmark | A popped-out window is not remembered unless its bookmark is pressed. |
 | A docked window gives its rows to the list | A popped-out window narrower than 40rem is docked, and its layout tightens as listed below. |
@@ -1072,11 +1073,11 @@ control, and each MUST look and act as its kind:
     picked, the window's body asks for a repository.
   - **The Calendar and Insights windows** draw chips of their own. A remembered
     window MUST reopen on them (ADR 0098 §7).
-  - **The Brain and Events windows** draw no chips, nor does the Atlas's while
-    `atlas-lobes` is off.
+  - **The Brain, Events and Dev PCs windows** draw no chips, nor does the Atlas's
+    while `atlas-lobes` is off.
   - **Show in main window** switches the main window to this surface and closes
-    this window. The Devbook, Brain, Calendar, Events and Insights windows have
-    none, nor has the Atlas's while `atlas-lobes` is off.
+    this window. The Devbook, Brain, Calendar, Events, Insights and Dev PCs
+    windows have none, nor has the Atlas's while `atlas-lobes` is off.
   - Each ⧉ press opens another window, and so does each press of the Devbook
     button. The main window's header does not change while a surface is popped out.
   - The pin's tooltip is **Keep this window on top of other windows**, and it
@@ -1135,8 +1136,9 @@ control, and each MUST look and act as its kind:
 - **The shell reopens where it was left:** this includes after Settings and
   back. The scope comes back in its order, so the anchor is still first and Brain
   is in its place when it was pressed. A repository no longer configured is
-  dropped from it. The Calendar, Events and Insights return only as remembered
-  windows.
+  dropped from it. The Calendar, Events, Insights and Dev PCs return only as
+  remembered windows. The one exception is a setup run that waits for a restart:
+  Windows then opens Dev PCs again after sign-in (local ADR 0103 §2).
 - **The Brain chip leads the scope:**
   - It is a split chip (`#group-shape-says-cardinality`): the word filters and
     opens no window, and the ↗ opens the Brain window and filters nothing.
@@ -1198,20 +1200,23 @@ related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/ar
 ```
 
 The desktop shell has no side panes. The Inbox takes the screen as a takeover, and
-the Devbook, the Brain, the Calendar, Events and Insights open in windows of their own
+the Devbook, the Brain, the Calendar, Events, Insights and Dev PCs open in windows of
+their own
 ([ADR 0098 §3](../architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 A link to a chapter opens a new Devbook window, and a link to a note or the Brain
 badge opens the Brain window.
 
-> **Not built yet:** the Calendar, Events and Insights still open in the main window.
+> **Not built yet:** the Calendar, Events and Insights still open in the main window,
+> and Dev PCs is a separate app.
 
 | Rule | Requirement |
 |---|---|
 | No modifiers | No modifier changes what a press does. |
-| Never disabled | The Inbox toggle and the Devbook, Brain, Calendar, Events and Insights buttons MUST NOT be disabled. |
+| Never disabled | The Inbox toggle and the Devbook, Brain, Calendar, Events, Insights and Dev PCs buttons MUST NOT be disabled. |
 | The tooltip says what the press will do | "Open the Inbox", or while it has the screen "Back to Tasks", naming the view underneath. |
 | Devbook and Brain tooltips | "Open a new Devbook window"; "Open the Brain", or while its window is open "Show the Brain window". |
 | Calendar, Events and Insights tooltips | As the Brain's: "Open the Calendar", or while its window is open "Show the Calendar window". |
+| Dev PCs tooltip | "Open Dev PCs", or while its window is open "Show the Dev PCs window". |
 | One width | The Devbook and the Brain MUST fill their window's width. No edge sets it, and the viewport counts no panes. |
 
 ## Phone Tab Bar

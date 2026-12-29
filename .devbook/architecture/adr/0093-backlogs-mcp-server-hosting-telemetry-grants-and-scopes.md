@@ -4,7 +4,7 @@
 date: 2026-12-28
 related: [".devbook/architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/architecture/03-context-and-scope.md#access-channels-scope", ".devbook/architecture/05-building-block-view.md#desktop-app", ".devbook/architecture/07-deployment-view.md#local-deployment-desktop", ".devbook/architecture/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/architecture/08-crosscutting-concepts.md#feature-enablement", ".devbook/architecture/09-architecture-decisions.md", ".devbook/architecture/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/architecture/adr/guidelines/0012-observability.md", ".devbook/architecture/adr/guidelines/0009-http-api.md", ".devbook/architecture/adr/guidelines/0011-security.md", ".devbook/architecture/adr/guidelines/0016-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
-c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
+c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.devPc, claude, codingAgents, github]
 ```
 
 Backlog serves its tools over MCP from inside the running desktop app, on loopback, and receives
@@ -35,7 +35,9 @@ built: the server serves no prompt and no resource.
 ```
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what
-[Proposed](#proposed) names.
+[Proposed](#proposed) names and the decision of 2026-12-28 on Dev PCs: its tool group, its two scopes
+and the removal of its registration (§3, §7, §10, §11). Today Dev PCs runs an MCP server of its own,
+and Backlog's has no such group.
 
 One exception stands: **the `delivery-surface-backlog` plugin is not ours.** Its client still reads
 the retired shared token, finds none, and calls with no token (§13).
@@ -140,6 +142,10 @@ delivery grant it refuses, because every call would get a `401`. It finds the en
 it when its address or helper drifted, and leaves a project's own `backlog` alone. The Dev PC tool
 list holds no `backlog` row.
 
+**Backlog removes the `dev-pcs` server entry** that the retired Dev PCs app registered (ADR 0103 §8).
+It takes the entry out of this person's Claude folder and each herdr account folder on this PC. It
+touches no other entry, and a Claude file that is a link stays one.
+
 ### 4. Scope is a `repository` argument, never the working directory
 
 ```meta
@@ -188,8 +194,8 @@ fence. `list_annotations` lists the remarks of the branch the repository is read
 Each tool group names the feature key of its area, and a group whose feature is off is absent from
 `tools/list` rather than present and refusing
 ([Feature Enablement](../08-crosscutting-concepts.md#feature-enablement)). The listener itself has
-no flag. A group that adds no area names no key and is always listed, as `open_window` (ADR 0098 §10)
-and the devbook decision tools (ADR 0089 §13) are.
+no flag. A group that adds no area names no key and is always listed, as `open_window` (ADR 0098 §10),
+the devbook decision tools (ADR 0089 §13) and the Dev PCs tools (ADR 0103 §6) are.
 
 ### 8. Claude Code's telemetry arrives at `/v1/logs`
 
@@ -265,12 +271,15 @@ The app makes its own grants on start, each once, and never makes a revoked one 
 
 | Grant | Holds | Used by |
 | --- | --- | --- |
-| Backlog delivery | The Delivery flow preset, `devbook:write`, `ui:open`, `factory:sequence` | The delivery flows; the default registration |
+| Backlog delivery | The Delivery flow preset, `devbook:write`, `devpcs:write`, `ui:open`, `factory:sequence` | The delivery flows; the default registration |
 | Question hook | `notify:ask` | The question hook (ADR 0094 §10) |
 | Telemetry | `telemetry:write` | Claude Code's exporter and the plugin's forwarder |
 | Manager | `sessions:dispatch`, `work:read`, `work:write` | The dispatcher (ADR 0094 §4) |
 | Herdr mods | `herdr:mods` | herdr mods, the person's own screen beside the sessions |
 | Project manager · owner/name | `work:read`, `devbook:read`, and the fixed list of §11 | That repository's project manager (ADR 0094 §16) |
+
+The app adds both `devpcs` scopes to a Backlog delivery grant that already exists. A grant a person or
+an agent made keeps its scopes until someone edits it on the Agents card.
 
 The person creates, edits and revokes grants on the **Agents** card of the MCP server's Settings
 page, by `.devbook/design/settings-pages.md`.
@@ -299,6 +308,8 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 | `devbook:read` | Chapters, remarks, a subject's state, sync directions, Brain reviews | Every agent |
 | `devbook:write` | Posting and resolving remarks; `devbook_set_state` to `draft` | Coding agents |
 | `devbook:decide` | Approve, accept, decide, decline | Never an agent (§18) |
+| `devpcs:read` | The Dev PCs list's entries, this PC's status, a step's output | Every agent |
+| `devpcs:write` | Adding, changing and removing an entry of that list | Coding agents, the delivery grant |
 | `runs:write` | The delivery surface, `link_*`, usage, `list_sessions`, `check_in`, schedule reports | Delivery flows |
 | `factory:sequence` | The sequencer's tools (ADR 0094 §25) | The delivery grant alone |
 | `notify:ask` | `notify`, `ask`, `get_answer`, `close` | Coding agents, the question hook |
@@ -312,6 +323,8 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 - **The retired names still resolve.** `tasks:read`, `tasks:write` and `tasks:admin` read as `work:*`.
 - **Bringing in a plan is a bulk change under `work:write`.** An `import_plan` call reaches only the
   plans its document names and deletes nothing. It is one change set, which a person can restore whole.
+- **No Dev PCs tool starts an install** (ADR 0103 §6). While the Dev PCs window is read-only
+  (ADR 0103 §8), the three changes are refused with that reason.
 - **An argument may need a second scope.** A `notify` or `ask` call with images also needs
   `runs:write` (ADR 0039 §8), because an image is read off the person's disk.
 - **The app's own Manager grant reaches more:** `list_needs_you`, `list_sessions`, `start_session`,

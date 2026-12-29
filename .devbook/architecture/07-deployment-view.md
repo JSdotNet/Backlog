@@ -63,6 +63,7 @@ flowchart LR
 - **Update checks** — `UpdateSettings` requests an `OnLaunch` check (every 8 hours, with a prompt) plus an `AutomaticBackgroundTask`. The app header's version is the on-demand control: activating it checks, and an "Install update" action appears for a newer build, backed by `PackageManager.CheckUpdateAvailabilityAsync` and `AddPackageByAppInstallerFileAsync`. The check is yes/no only, so the window reads `MainPackage/@Version` from the published `.appinstaller` through `AppInstallerManifest` to name the version, best effort, falling back to an unnamed update.
 - **Trust** — the certificate is self-signed, so the target machine must trust it before the first install.
 - **Where the data lives** — a packaged app's `%LOCALAPPDATA%` writes are redirected into `Packages\<family>\LocalCache\Local` unless its manifest opts out. Ours does (`desktop6:FileSystemWriteVirtualization=disabled` plus the `unvirtualizedResources` capability), so the folder the Storage settings page names is the folder that exists. Installs from before the opt-out kept everything in the redirect, and a newer build adopts it on first start, as the flowchart below shows.
+- **What Windows reads after a restart** — the package also turns registry write virtualization off, so the entry that opens a saved setup run after sign-in is one Windows reads ([ADR 0103 §2](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#2-version-1-sets-up-the-whole-pc)). Not built yet: today only the Dev PCs package does.
 - **Release automation** — Release All builds and signs the MSIX and generates the `.appinstaller` ([Release](#release)). Latest is the desktop's update channel: a tag, dispatch or Deploy All release takes it, and a nightly only when no higher version holds it.
 
 ```mermaid
@@ -334,7 +335,7 @@ One workflow, Release All (`.github/workflows/release-all.yml`), releases every 
 - the public signing certificate (`.cer`), which signs both MSIX packages;
 - the Android APK.
 
-Dev PCs is a second desktop app with a build job of its own beside desktop and mobile, under the same number and on the same release page, until it moves to its own repository ([ADR 0103](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#8-released-with-backlog-linked-and-nothing-more)). It installs beside Backlog.
+Dev PCs is a second desktop app with a build job of its own beside desktop and mobile, under the same number and on the same release page, until it is retired after a trial on one PC ([ADR 0103 §8](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#8-the-second-app-is-retired)). It installs beside Backlog.
 
 The same run deploys the sync service under that number.
 

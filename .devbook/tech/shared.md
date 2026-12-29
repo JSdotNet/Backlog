@@ -158,8 +158,8 @@ head on Windows, native Android views on Android.
 - **Used for** — the desktop client's native shell (per
   `.devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
   client's Android shell, platform integrations, and offline storage. Dev PCs, the second
-  Windows app, is a MAUI head too
-  ([ADR 0103 §1](../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#1-a-second-app-head-the-modules-unchanged)).
+  Windows app, is a MAUI head too, until it is retired
+  ([ADR 0103 §8](../architecture/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#8-the-second-app-is-retired)).
 - **Why** — ADR 0098 §1 accepts it for desktop, so the whole stack launches from one
   Aspire AppHost and Playwright can drive it.
   [Technology choices](../architecture/04-solution-strategy.md#technology-choices)

@@ -6,6 +6,7 @@ related: [".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-an
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-28 | §2, §3, §6, §7, §9, §10: Dev PCs, `dev-pcs`, opens only in one window, with the key `page`. The catalog has a mark for a surface that is never served, and `open_window` refuses `target: web` for it. | Dev PCs becomes one window in Backlog (ADR 0103). No AI session may get a page with install buttons. |
 | 2026-12-28 | §2 to §7, §9, §10: Events, the Calendar and Insights each open only in one window of their own, never in the main window. Their stored names read as Tasks or no takeover, `open_window` takes `event`, and the Events window shows the served page. | The view a person works in stays in place, as for the Devbook and the Brain. Saving an event needs the thread Windows blocks at a sign-out, shutdown or MSIX update. |
 | 2026-12-28 | §10: a reload opens what a remembered window would. | A window now reports a chapter picked by hand too, so a remembered one reopens on it. |
 | 2026-12-28 | §10: the Devbook and Brain windows show the page the loopback listener serves, under the window's key, and fall back to drawing it in process. §7: their pages leave the shared UI thread. | On 2026-12-26 a Devbook window opening a large page held up a press in Work by more than 200 milliseconds. |

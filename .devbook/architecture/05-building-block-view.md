@@ -42,9 +42,6 @@ flowchart TB
       InsightsSvc["Insights\n(dashboard)"]
       SessionsSvc["Sessions\n(agent session record)"]
       RepoMgmtSvc["Repositories\n(repo registry, health)"]
-    end
-
-    subgraph "Dev PCs (second desktop app)"
       DevPCSvc["Dev PC Management\n(tool catalog, updates)"]
     end
 
@@ -150,7 +147,7 @@ Every container is composed from the same kinds of project. Infrastructure is or
 related: [".devbook/architecture/06-runtime-view.md#task-to-github-issue", ".devbook/architecture/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/architecture/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/architecture/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/architecture/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/architecture/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/architecture/adr/0100-inbox-capture-and-clarify.md", ".devbook/architecture/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/architecture/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/architecture/adr/0101-events-its-own-context-and-its-map.md", ".devbook/architecture/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/architecture/adr/0095-model-calls-and-audio.md"]
 ```
 
-The desktop app is the local-first Windows client and the one channel that serves every domain but Dev PC Management, which has [an app of its own](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md). It runs **Standalone** or **Connected** (`.devbook/architecture/12-glossary.md#terms`).
+The desktop app is the local-first Windows client and the one channel that serves every domain. Dev PC Management has [one window in it](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md), which is not built yet: today it has an app of its own. It runs **Standalone** or **Connected** (`.devbook/architecture/12-glossary.md#terms`).
 
 ![Component Diagram — Desktop App](c4:components-desktop)
 
@@ -328,7 +325,7 @@ flowchart LR
 - **Work's goal and impediment tools**, always listed, each the `Tool` of its own Goals use case: the goals' `list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal` and `delete_goal`, and the impediments' `raise_impediment`, `set_impediment_state`, `link_to_impediment` and `unlink_from_impediment`.
 - **The Brain** is a `#brain` scope on Devbook's chapter tools, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are the nested `Tool`s of the `CaptureNote` and `ListBrainReviews` use cases in `Backlog.Modules.Brain`, so the Devbook names no Brain concept (local ADR 0092 §8).
 - **Repositories' group** is `ListRepositories.Tool` (`list_repositories`), a use case of the module over its `IRepositoryReads` port: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves `backlog-herdr` mods installed before 0.55.0 (local ADR 0093 §11); later ones keep their own repository list in herdr's app home.
-- **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
+- **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Dev PC Management gets one (local ADR 0093 §11), not built yet. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
 **Work** is `Backlog.Modules.Work`, its `.Contracts` and its `.UI` (local ADR 0085 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own use cases and ports. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0085 §10).
 
@@ -583,7 +580,7 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 | `IRepositoryDirectory` | `SettingsRepositoryDirectory` | the registered repositories |
 
 - **The device identity.** The shared kernel's `IDeviceIdentitySource` (`Backlog.SharedKernel/DeviceIdentity.cs`) answers the installation identity a Machine, an Environment and a sync Device are built over.
-- **Dev PC's own ground.** `Backlog.Modules.DevPc` references only its contracts and the shared kernel; `DevPcAdapterTests` holds it there. Its hosts are the Dev PCs app and that app's harness, which pass `DevToolService` the tool list's path and the path of this PC's choices beside the app's settings.
+- **Dev PC's own ground.** `Backlog.Modules.DevPc` references only its contracts and the shared kernel; `DevPcAdapterTests` holds it there. Its hosts are the Dev PCs app and that app's harness, which pass `DevToolService` the tool list's path and the path of this PC's choices beside the app's settings. Backlog's desktop head and web harness take over as its hosts (local ADR 0103 §1), not built yet.
 - **The tools pane's settings file.** `ToolsViewPreferences` keeps the pane's tab and host filter, as `pane.tab` and `pane.hostFilter`, in `%LOCALAPPDATA%\DevPCs\settings.json`. A debug build uses `DevPCs.Debug`. A file it cannot read is never rewritten.
 
 ### UI Components
