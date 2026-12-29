@@ -281,6 +281,22 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.True(captive.Count == 0, "A singleton reaches a window's state from the root:\n" + string.Join("\n", captive));
     }
 
+    [Fact]
+    public void The_maui_head_releases_both_duties_a_project_manager_can_decline()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var provider = BuildMauiShaped(validateScopes: true);
+
+        Assert.Equal(
+            [Backlog.Modules.Sessions.Contracts.ProjectManagerDuty.Questions, Backlog.Modules.Sessions.Contracts.ProjectManagerDuty.Gates],
+            provider.GetServices<Backlog.Modules.Sessions.Contracts.IProjectManagerHolds>().Select(holds => holds.Duty).Order());
+    }
+
     /// <summary>Each listener handles both events a task raises (local ADR 0086 §6), so neither an
     /// edit nor a status move misses a screen or the push. Resolved from the root provider, where a
     /// Notifications command that filed a follow-up task hands its events on.</summary>

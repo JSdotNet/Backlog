@@ -1367,14 +1367,47 @@ public sealed class ValidationQuestionTests : IDisposable
         Assert.Single(_notifications.Published);
     }
 
-    /// <summary>Nothing held, or a gate decided, is settled: there is nothing left to ask.</summary>
+    /// <summary>A question already asked is settled: there is nothing left to ask.</summary>
     [Fact]
     public async Task With_nothing_held_the_ask_is_settled()
     {
         var surface = Surface(clock: new FakeTimeProvider(Noon));
         var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
 
         Assert.True(await surface.AskHeldValidationAsync(Worktree, run, Cancellation));
+    }
+
+    /// <summary>The gate's report reads the hold, the hold is released before the report is
+    /// written, and only then does the report hold its question back. The release found nothing to
+    /// ask, so it is not settled, and the next look asks — on a later visit of the gate too, whose
+    /// record still carries the earlier visit's question.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_report_in_flight_when_its_hold_is_released_is_asked_by_the_next_call(bool laterVisit)
+    {
+        var sequencer = new HoldingSequencer();
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+        if (laterVisit)
+        {
+            await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "First attempt.", links: AppLink, cancellationToken: Cancellation);
+            await surface.UpdateStageAsync(Worktree, run, Gate, "done", cancellationToken: Cancellation);
+        }
+
+        var before = _notifications.Published.Count;
+        bool? released = null;
+        sequencer.Until = Noon + TimeSpan.FromMinutes(5);
+        sequencer.OnRead = async () => released = await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+
+        Assert.False(released);
+        Assert.Equal(before, _notifications.Published.Count);
+
+        Assert.True(await surface.AskHeldValidationAsync(Worktree, run, Cancellation));
+        Assert.Equal(before + 1, _notifications.Published.Count);
+        Assert.EndsWith("## Handoff\n\nCheck the toast.\n", _notifications.Published[^1].Draft.BodyMarkdown, StringComparison.Ordinal);
     }
 
     /// <summary>A project manager's revise sends the run back; its next visit of the gate asks
@@ -1514,10 +1547,15 @@ public sealed class ValidationQuestionTests : IDisposable
         public Task<DeliveryRunSequenced?> StartAsync(string worktree, string runId, string? repository, string skillId, string configuration, string? version, Guid? entryId, string? level, CancellationToken cancellationToken = default) =>
             Task.FromResult<DeliveryRunSequenced?>(null);
 
-        public Task<DateTimeOffset?> ProjectManagerHoldAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+        /// <summary>Runs once the hold is read and before the caller has it.</summary>
+        public Func<Task>? OnRead { get; set; }
+
+        public async Task<DateTimeOffset?> ProjectManagerHoldAsync(string worktree, string runId, CancellationToken cancellationToken = default)
         {
             Asked.Add((worktree, runId));
-            return Task.FromResult(Until);
+            var read = Until;
+            if (OnRead is { } then) await then();
+            return read;
         }
     }
 

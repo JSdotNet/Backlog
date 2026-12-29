@@ -5,6 +5,9 @@ using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.Mcp;
 using Backlog.SharedKernel.Handlers;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using ModelContextProtocol.Server;
 
 using static Backlog.Modules.Sessions.Mcp.LoopTools;
@@ -22,7 +25,7 @@ namespace Backlog.Modules.Sessions;
 /// </para>
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#loop-check-in</remarks>
-public static class CheckIn
+public static partial class CheckIn
 {
     /// <summary>The tool's arguments as a model sent them.</summary>
     [OutsideUnitOfWork(SessionsMcpTools.ThroughTheStores)]
@@ -40,7 +43,9 @@ public static class CheckIn
         double? MaxCpuPercent = null,
         double? MinFreeMemoryGb = null,
         string? Repository = null,
-        string? AccountFolder = null);
+        string? AccountFolder = null,
+        bool? AnswersQuestions = null,
+        bool? DecidesGates = null);
 
     /// <summary>Records the check-in, with the room and the limits measured for a dispatcher.</summary>
     /// <param name="register">This machine's Loop Register.</param>
@@ -54,20 +59,26 @@ public static class CheckIn
     /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0094 §18–§20),
     /// carried on a dispatcher's answer; null where the host reads none, and then nothing is
     /// held.</param>
-    public sealed class Handler(
+    /// <param name="holds">What each context holds for a project manager, released for the work its
+    /// check-in says it does not take; null where the host holds nothing.</param>
+    /// <param name="logger">Where a release that failed is logged.</param>
+    public sealed partial class Handler(
         ILoopRegister register,
         TimeProvider? clock = null,
         ISessionRequestStore? requests = null,
         IWaitingQuestionStore? questions = null,
         ICapacityReader? capacity = null,
-        IAgentLimitsReader? limits = null) : ICommandHandler<Command, LoopCheckInPayload>
+        IAgentLimitsReader? limits = null,
+        IEnumerable<IProjectManagerHolds>? holds = null,
+        ILogger<Handler>? logger = null) : ICommandHandler<Command, LoopCheckInPayload>
     {
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+        private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
 
         public async Task<LoopCheckInPayload> Handle(Command command, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
-            var (kind, sessionId, state, heartbeatMinutes, _, _, _, _, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository, accountFolder) = command;
+            var (kind, sessionId, state, heartbeatMinutes, _, _, _, _, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository, accountFolder, answersQuestions, decidesGates) = command;
 
             var now = _clock.GetUtcNow();
             var loopKind = KindOf(kind);
@@ -82,6 +93,11 @@ public static class CheckIn
             if (LoopSessions.RepositoryRefusal(loopKind, repository) is { } repositoryRefusal)
             {
                 throw McpFailure.From(Error.Validation("loop.repository", repositoryRefusal));
+            }
+
+            if (LoopSessions.DutyRefusal(loopKind, answersQuestions, decidesGates) is { } dutyRefusal)
+            {
+                throw McpFailure.From(Error.Validation("loop.project_manager_only", dutyRefusal));
             }
 
             var limits = CapacityLimits.OrDefault(maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb);
@@ -129,11 +145,39 @@ public static class CheckIn
                 Reading = reading,
                 WorkWaiting = workWaiting,
                 Repository = loopKind == LoopKind.ProjectManager ? repository!.Trim() : null,
-                AccountFolder = account
+                AccountFolder = account,
+                AnswersQuestions = answersQuestions ?? true,
+                DecidesGates = decidesGates ?? true
             };
             var loop = await register.CheckInAsync(checkIn, cancellationToken).ConfigureAwait(false);
 
+            // Only once it is recorded: work asked for while a release runs is then not held again.
+            await ReleaseAsync(checkIn, cancellationToken).ConfigureAwait(false);
+
             return LoopCheckInPayload.From(loop, waiting, heldBack);
+        }
+
+        /// <summary>Releases what is held for the work <paramref name="checkIn"/> says no to. One that
+        /// fails, a timeout included, costs neither the check-in nor the other release: the next
+        /// check-in that says no tries again, and the hold ends at its tick anyway.</summary>
+        /// <remarks>Rule: local ADR 0094 §17</remarks>
+        private async Task ReleaseAsync(LoopCheckIn checkIn, CancellationToken cancellationToken)
+        {
+            if (checkIn.Repository is not { } repository) return;
+
+            foreach (var held in holds ?? [])
+            {
+                if (checkIn.Takes(held.Duty)) continue;
+
+                try
+                {
+                    await held.ReleaseAsync(repository, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                {
+                    ReleaseFailed(_logger, exception, held.Duty, repository);
+                }
+            }
         }
 
         /// <summary>Backlog's limits, or null where no reader is composed or it fails: a limit
@@ -213,6 +257,9 @@ public static class CheckIn
                 return null;
             }
         }
+
+        [LoggerMessage(Level = LogLevel.Warning, Message = "What was held of {Duty} for the project manager of {Repository} could not be released; its next check-in tries again.")]
+        private static partial void ReleaseFailed(ILogger logger, Exception exception, ProjectManagerDuty duty, string repository);
     }
 
     /// <summary>The MCP tool: hands its arguments to the <see cref="Command"/> as they came.</summary>
@@ -238,7 +285,9 @@ public static class CheckIn
             + "requests (start none of them), pausedRepositories (start none of their requests) and killSwitch - while it "
             + "is on the command is 'stop'. A request the limits hold is not counted as waiting. A project manager's answer "
             + "carries the same limits - the kill switch, the budget, and pausedRepositories holding only its own "
-            + "repository while that is paused - and no queue, capacity or entries at cap: it starts nothing. Repeating a "
+            + "repository while that is paused - and no queue, capacity or entries at cap: it starts nothing. A project manager "
+            + "alone may send answersQuestions and decidesGates, each true when left out: at false Backlog holds none of its "
+            + "repository's questions, or Personal Validation gates, for it, and what it already held goes to the person. Repeating a "
             + "check-in records the same thing again.")]
         public Task<LoopCheckInPayload> CheckInAsync(
             [Description("'dispatcher' for dispatch-sessions and the orchestrator, 'brain-tender' for tend-brain, 'project-manager' for a repository's project manager.")]
@@ -269,9 +318,13 @@ public static class CheckIn
             string? repository = null,
             [Description("Optional, a dispatcher's only: the Claude config folder (CLAUDE_CONFIG_DIR) of the account it starts sessions on, whose plan usage counts; this session's own account when left out.")]
             string? accountFolder = null,
+            [Description("Optional, a project manager's only: whether it answers its repository's questions; true when left out. At false Backlog holds no question for it, and the ones it held go to the person.")]
+            bool? answersQuestions = null,
+            [Description("Optional, a project manager's only: whether it decides its repository's Personal Validation gates; true when left out. At false Backlog holds no gate for it, and the ones it held go to the person.")]
+            bool? decidesGates = null,
             CancellationToken cancellationToken = default) =>
             handler.Handle(
-                new Command(kind, sessionId, state, heartbeatMinutes, requests, deliveries, sessions, notes, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository, accountFolder),
+                new Command(kind, sessionId, state, heartbeatMinutes, requests, deliveries, sessions, notes, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository, accountFolder, answersQuestions, decidesGates),
                 cancellationToken);
     }
 }

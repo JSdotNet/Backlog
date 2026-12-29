@@ -98,7 +98,7 @@ public interface IRunRecords
     /// for the project manager, now that the hold ended undecided (local ADR 0094 §17). Asks nothing
     /// when no question is held or the run's approval was decided meanwhile. Answers whether the
     /// held question is settled — asked, or nothing held any more — or false while it is still
-    /// held, as after a publish that failed.</summary>
+    /// held, as after a publish that failed, and while the gate's report has held none yet.</summary>
     Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 }
 

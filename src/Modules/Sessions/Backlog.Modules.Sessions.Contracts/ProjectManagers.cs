@@ -2,21 +2,48 @@ using System.Globalization;
 
 namespace Backlog.Modules.Sessions.Contracts;
 
+/// <summary>The work Backlog holds from the person for a project manager.</summary>
+/// <remarks>Rule: local ADR 0094 §17</remarks>
+public enum ProjectManagerDuty
+{
+    /// <summary>The questions its repository's sessions ask.</summary>
+    Questions,
+
+    /// <summary>The Personal Validation gates of its repository's runs.</summary>
+    Gates
+}
+
+/// <summary>
+/// PORT — what one context holds from the person for a project manager. Declared here, where the
+/// check-in is served, and answered by each context that holds something.
+/// </summary>
+/// <remarks>Rule: local ADR 0094 §17</remarks>
+public interface IProjectManagerHolds
+{
+    /// <summary>What this holds.</summary>
+    ProjectManagerDuty Duty { get; }
+
+    /// <summary>Ends the hold on everything held for <paramref name="repository"/>
+    /// (<c>owner/name</c>, matched without regard to case), so it goes to the person now, and
+    /// answers how many it ended. Another repository's stay held.</summary>
+    Task<int> ReleaseAsync(string repository, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// PORT — whether a project manager is checked in for a repository now, and its tick (local ADR
 /// 0094 §16 and §17): while one is, a session's waiting question and a gate it waits on go to it first
-/// and are held from the person for that one tick.
+/// and are held from the person for that one tick, each only while its check-in takes that duty.
 /// </summary>
 public interface IProjectManagerPresence
 {
     /// <summary>The tick of the project manager checked in for <paramref name="repository"/>
-    /// (<c>owner/name</c>) — how often it checks in — or null when none is: no project manager
-    /// ever checked in for it, or the one that did reads Stalled or Not running, or was told to
-    /// stop.</summary>
-    Task<TimeSpan?> TickForAsync(string? repository, CancellationToken cancellationToken = default);
+    /// (<c>owner/name</c>) — how often it checks in — or null when none is, or when its check-in
+    /// says it does not take <paramref name="duty"/>. None is when no project manager ever checked
+    /// in for it, or the one that did reads Stalled or Not running, or was told to stop.</summary>
+    Task<TimeSpan?> TickForAsync(string? repository, ProjectManagerDuty duty, CancellationToken cancellationToken = default);
 
     /// <summary>The session id the project manager checked in for <paramref name="repository"/>
-    /// checks in with, or null when <see cref="TickForAsync"/> answers none.</summary>
+    /// checks in with, whichever work it takes, or null when none is checked in.</summary>
     Task<string?> SessionForAsync(string? repository, CancellationToken cancellationToken = default);
 }
 
@@ -34,8 +61,8 @@ public sealed class LoopRegisterProjectManagerPresence(ILoopRegister register, T
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
     /// <inheritdoc />
-    public async Task<TimeSpan?> TickForAsync(string? repository, CancellationToken cancellationToken = default) =>
-        await PresentAsync(repository, cancellationToken).ConfigureAwait(false) is { } present
+    public async Task<TimeSpan?> TickForAsync(string? repository, ProjectManagerDuty duty, CancellationToken cancellationToken = default) =>
+        await PresentAsync(repository, cancellationToken).ConfigureAwait(false) is { } present && present.CheckIn.Takes(duty)
             ? TimeSpan.FromMinutes(present.CheckIn.HeartbeatMinutes)
             : null;
 
@@ -66,15 +93,11 @@ public sealed class LoopRegisterProjectManagerPresence(ILoopRegister register, T
 public static class ProjectManagers
 {
     /// <summary>
-    /// The tick of the project manager checked in for <paramref name="repository"/> among
+    /// The project manager checked in for <paramref name="repository"/> among
     /// <paramref name="loops"/> at <paramref name="now"/>, or null: a project-manager loop whose
     /// check-in names the repository, without regard to case, reading Listening or Holding and
     /// not told to stop. Of several, the most recent check-in's.
     /// </summary>
-    public static TimeSpan? TickFor(IEnumerable<LoopSession> loops, string repository, DateTimeOffset now) =>
-        PresentFor(loops, repository, now) is { } present ? TimeSpan.FromMinutes(present.CheckIn.HeartbeatMinutes) : null;
-
-    /// <summary>The loop session <see cref="TickFor"/> reads the tick of, or null.</summary>
     public static LoopSession? PresentFor(IEnumerable<LoopSession> loops, string repository, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(loops);

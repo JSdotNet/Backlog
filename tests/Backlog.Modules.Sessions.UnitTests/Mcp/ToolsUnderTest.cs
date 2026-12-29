@@ -98,9 +98,10 @@ internal sealed class LoopToolsUnderTest(
     ISessionRequestStore? requests = null,
     IWaitingQuestionStore? questions = null,
     ICapacityReader? capacity = null,
-    IAgentLimitsReader? limits = null)
+    IAgentLimitsReader? limits = null,
+    IEnumerable<IProjectManagerHolds>? holds = null)
 {
-    public global::Backlog.Modules.Sessions.CheckIn.Tool CheckIn => new(new global::Backlog.Modules.Sessions.CheckIn.Handler(register, clock, requests, questions, capacity, limits));
+    public global::Backlog.Modules.Sessions.CheckIn.Tool CheckIn => new(new global::Backlog.Modules.Sessions.CheckIn.Handler(register, clock, requests, questions, capacity, limits, holds));
 }
 
 /// <summary>The project managers' digest, in the zone a test pins.</summary>

@@ -125,8 +125,8 @@ public sealed class SequencerRun
     public DateTimeOffset? ProjectManagerHoldFor { get; set; }
 
     /// <summary>Until when the decision gate the run stands at is held for the repository's
-    /// project manager, who answers it first (local ADR 0094 §17); null when no project manager was
-    /// checked in as the run reached it. While it holds, the gate is routed nowhere else.</summary>
+    /// project manager, who answers it first (local ADR 0094 §17), or when that hold was released; null
+    /// when no project manager that decides gates was checked in as the run reached it. While it holds, the gate is routed nowhere else.</summary>
     public DateTimeOffset? ProjectManagerHoldUntil { get; set; }
 
     /// <summary>The gate visit — its <see cref="GateReachedAt"/> — whose Personal Validation
