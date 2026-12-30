@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Contracts;
 
 using Microsoft.AspNetCore.Components;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// A devbook the pane can show besides a repository's, supplied by another context

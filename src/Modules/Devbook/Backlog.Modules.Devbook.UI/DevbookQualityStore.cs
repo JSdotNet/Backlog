@@ -5,7 +5,7 @@ using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Each repository's Quality tab reading, kept so a return to the tab reads no claim

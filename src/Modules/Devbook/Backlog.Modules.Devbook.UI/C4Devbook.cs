@@ -12,7 +12,7 @@ using DevbookC4Graph = Backlog.Modules.Devbook.Storage.Building.DevbookC4Graph;
 using DevbookC4Includes = Backlog.Modules.Devbook.Storage.Building.DevbookC4Includes;
 using DevbookMarkdown = Backlog.Modules.Devbook.Chapters.DevbookMarkdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The C4 model beside the architecture chapters: the file side of the pure reader,

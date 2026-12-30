@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.Modules.Brain.Extensions;
 using Backlog.Modules.Brain.FileSystem;
 using Backlog.Modules.Brain.Storage;

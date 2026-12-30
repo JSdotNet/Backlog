@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.Modules.Devbook.FileSystem.Documents;
 using Backlog.Modules.Devbook.Storage;

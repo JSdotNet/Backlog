@@ -1,5 +1,5 @@
-using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Backlog.Modules.Factory.UI;
 using Microsoft.Extensions.DependencyInjection;
 

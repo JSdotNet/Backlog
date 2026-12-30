@@ -1,4 +1,4 @@
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The eight families the thirteen technology types fall into, so the Technology

@@ -2,7 +2,7 @@ using Backlog.Modules.Factory.Contracts;
 using Backlog.Desktop.Composition;
 using Backlog.Modules.Repositories.GitHub;
 using AngleSharp.Dom;
-using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;

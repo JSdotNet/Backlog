@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.Modules.Factory.Contracts;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Icons;

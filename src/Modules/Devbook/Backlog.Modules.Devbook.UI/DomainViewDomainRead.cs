@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>What the Domain view's Domain page read for one domain file: the file,
 /// the context's domain, requirements and invariants files beside it, and the context's name —

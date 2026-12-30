@@ -1,7 +1,7 @@
 using Backlog.Desktop.Composition.Shell;
 using Backlog.Desktop.UI.Changes;
-using Backlog.Desktop.UI.Devbook;
-using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Modules.Devbook.UI;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.GitHub;
 using Backlog.Modules.Repositories.UI.PullRequests;

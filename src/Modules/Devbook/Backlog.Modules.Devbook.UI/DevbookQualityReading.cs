@@ -5,7 +5,7 @@ using Backlog.Modules.Devbook.Quality;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Markdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// What the Quality tab reads of one repository: its boundaries — Architecture, then

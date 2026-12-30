@@ -1,4 +1,4 @@
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>What the architecture surface shows.</summary>
 /// <param name="Reference">The document's path or the view's reference; null for neither. A view of

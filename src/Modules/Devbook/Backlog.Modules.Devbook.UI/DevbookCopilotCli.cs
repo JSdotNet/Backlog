@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Copilot;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Starts the GitHub Copilot CLI from a devbook item, with the item's metadata

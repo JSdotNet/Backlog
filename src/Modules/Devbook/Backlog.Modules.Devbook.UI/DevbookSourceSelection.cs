@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Selects;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The "where is this repository's knowledge read from?" control, as one answer the

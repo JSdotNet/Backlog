@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>Loads chapters for a panel of another context, which cannot see the
 /// <see cref="DevbookChapterFileReader"/> they are read through (local ADR 0092 §8).</summary>

@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Builds the Behaviour view's one graph of a bounded context

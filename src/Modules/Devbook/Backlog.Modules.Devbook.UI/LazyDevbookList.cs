@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// A read-only list materialised on first use and kept, so a panel built from

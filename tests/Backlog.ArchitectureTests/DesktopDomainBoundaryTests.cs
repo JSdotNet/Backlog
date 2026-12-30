@@ -24,9 +24,8 @@ namespace Backlog.ArchitectureTests;
 /// published surface the compiler would accept any Work file naming any
 /// Inbox type. These rules read the source text instead, so a <c>using</c> is
 /// caught in the file that wrote it rather than at the reference it would
-/// eventually need. They read namespaces, which for Devbook still says
-/// <c>Backlog.Desktop.UI.*</c> — see the <c>RootNamespace</c> comment in its
-/// csproj — and for Inbox, Work and the later ones say <c>Backlog.Modules.*.UI</c>, so each rule asks the project.
+/// eventually need. They read namespaces, which is <c>Backlog.Modules.*.UI</c> for
+/// every context, and each rule asks the project for its own.
 /// </para>
 /// <para>
 /// The contexts are read from <c>src/Modules</c> rather than listed here. The
@@ -167,26 +166,24 @@ public class DesktopDomainBoundaryTests
 
         Assert.Equal("Backlog.Modules.Work.UI", ContextNamespaces["Work"]);
         Assert.Equal("Backlog.Modules.Inbox.UI", ContextNamespaces["Inbox"]);
+        Assert.Equal("Backlog.Modules.Devbook.UI", ContextNamespaces["Devbook"]);
         Assert.Equal("Backlog.Modules.Sessions.UI", ContextNamespaces["Sessions"]);
         Assert.Equal("Backlog.Modules.Brain.UI", ContextNamespaces["Brain"]);
         Assert.Equal("Backlog.Modules.Calendar.UI", ContextNamespaces["Calendar"]);
     }
 
     /// <summary>
-    /// A context whose namespace is <c>Backlog.Modules.*.UI</c> writes every
+    /// Every context's namespace is <c>Backlog.Modules.*.UI</c>, so it writes every
     /// Backlog import in its Razor files as <c>@using global::Backlog.Something</c>.
     /// The Razor generator emits those directives inside the component's namespace
     /// without a global:: prefix, so a bare "Backlog" can bind to Backlog.Modules
     /// and fail with CS0234 the day the reference closure declares a matching
-    /// namespace. The contexts still in <c>Backlog.Desktop.UI.*</c> are not held to
-    /// it until they move.
+    /// namespace.
     /// </summary>
     [Theory]
     [MemberData(nameof(Contexts))]
     public void A_module_namespaced_context_imports_backlog_through_global(string context)
     {
-        if (!ContextNamespaces[context].StartsWith("Backlog.Modules.", StringComparison.Ordinal)) return;
-
         var offenders = ContextFolders[context]
             .SelectMany(folder => Repository.SourceFilesUnder(new DirectoryInfo(Folder(folder)), ".razor"))
             .SelectMany(file => File.ReadAllLines(file.FullName)

@@ -10,7 +10,7 @@ using Backlog.Modules.Devbook.Extensions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Desktop.UI.Devbook.Extensions;
+namespace Backlog.Modules.Devbook.UI.Extensions;
 
 /// <summary>
 /// Wires the Devbook context's own services: area providers and stores, the menu, scope

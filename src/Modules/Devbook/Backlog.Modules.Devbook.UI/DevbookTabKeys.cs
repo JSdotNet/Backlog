@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Contracts;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The keys the pane's rail names its tabs by: a repository folder's area key and a

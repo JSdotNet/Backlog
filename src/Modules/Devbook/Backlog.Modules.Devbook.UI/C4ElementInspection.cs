@@ -3,7 +3,7 @@ using Backlog.SharedKernel.C4;
 using Backlog.UI.Components.Diagrams.C4;
 using Backlog.UI.Components.Markdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// What the knowledge folders say about one element of the C4 model, as the zoom

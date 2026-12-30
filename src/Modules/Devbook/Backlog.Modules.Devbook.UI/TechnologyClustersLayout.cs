@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>One layer file as the Clusters view draws it: its technologies,
 /// boundary nodes left out, grouped by type family and then by name.</summary>

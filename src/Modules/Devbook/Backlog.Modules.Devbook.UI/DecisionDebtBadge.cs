@@ -1,7 +1,7 @@
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// What a decision record's Consequence shows for a debt record it links: the debt's

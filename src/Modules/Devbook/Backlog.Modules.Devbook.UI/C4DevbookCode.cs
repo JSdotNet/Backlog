@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Roslyn;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Diagrams.C4;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The Code level of the C4 zoom navigation, read for the Devbook (local ADR 0090 §3): which

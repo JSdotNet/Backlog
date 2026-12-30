@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 
-using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;

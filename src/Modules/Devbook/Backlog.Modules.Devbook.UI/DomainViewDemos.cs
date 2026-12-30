@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Contracts;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The click demos a Domain view page owns (local ADR 0090 §4), each a Demo reading in the

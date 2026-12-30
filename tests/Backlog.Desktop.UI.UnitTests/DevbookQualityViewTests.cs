@@ -1,6 +1,6 @@
-using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.Quality;
+using Backlog.Modules.Devbook.UI;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Layout;
 using Bunit;

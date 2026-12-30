@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.Contracts.Rules;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The subject store and direction map a panel falls back on when its host composed

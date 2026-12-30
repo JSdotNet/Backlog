@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Contracts;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// A claim the reader opened from the Quality tab: the Proof fold under its heading

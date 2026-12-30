@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Contracts;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Where each stack component works, read from <see cref="AiModel"/> rather than

@@ -1,7 +1,7 @@
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// One devbook a search asks: the Brain, or one configured repository

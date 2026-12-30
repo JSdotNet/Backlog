@@ -1,7 +1,7 @@
 using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// What the Devbook menu needs about a folder before it draws a row: the convention's

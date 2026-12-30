@@ -1,7 +1,7 @@
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Desktop.UI.Devbook.Extensions;
+namespace Backlog.Modules.Devbook.UI.Extensions;
 
 /// <summary>
 /// Puts a page's click demo in the shell as a <see cref="ShellSurface"/> of its own

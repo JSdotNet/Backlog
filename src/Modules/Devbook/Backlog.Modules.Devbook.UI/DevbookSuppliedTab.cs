@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// A tab another context supplies to the pane: registered as a singleton, offered by

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The five views the Technology area switches between from one tab bar

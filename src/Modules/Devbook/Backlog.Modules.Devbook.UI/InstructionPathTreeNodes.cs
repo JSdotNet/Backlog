@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Menus;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The repository as the comparison's path picker draws it: the rows

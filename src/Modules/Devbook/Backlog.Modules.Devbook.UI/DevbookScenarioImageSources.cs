@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 
 using Backlog.UI.Components.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// One <see cref="DevbookScenarioImages"/> per repository, for a host that draws

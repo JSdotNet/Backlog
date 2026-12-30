@@ -5,7 +5,7 @@ using Backlog.SharedKernel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Runs the one-time devbook import (local ADR 0089 §15): for each registered repository

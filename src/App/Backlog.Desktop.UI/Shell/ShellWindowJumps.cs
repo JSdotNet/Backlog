@@ -1,7 +1,7 @@
-using Backlog.Desktop.UI.Devbook;
-using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.UI;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Feedback;

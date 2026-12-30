@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The Cohesion graph laid out: the <see cref="AiModel"/> turned into node boxes

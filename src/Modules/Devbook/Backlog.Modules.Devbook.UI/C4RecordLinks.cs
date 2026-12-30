@@ -1,7 +1,7 @@
 using Backlog.SharedKernel.C4;
 using Backlog.UI.Components.Diagrams.C4;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>Which of the two fields a link was written in.</summary>
 public enum C4LinkKind

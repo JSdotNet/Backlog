@@ -194,14 +194,14 @@ public class WebHarnessHostTests
         }
 
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Devbook.DomainDevbookStore>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Desktop.UI.Devbook.DomainDevbookStore>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Devbook.UI.DomainDevbookStore>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Devbook.UI.DomainDevbookStore>());
 
         Assert.IsType<Backlog.Infrastructure.Copilot.UnavailableCopilotCliLauncher>(
             harness.Services.GetRequiredService<Backlog.Infrastructure.Copilot.ICopilotCliLauncher>());
 
-        var copilot = harness.Services.GetRequiredService<Backlog.Desktop.UI.Devbook.DevbookCopilotCli>();
-        var item = new Backlog.Desktop.UI.Devbook.DevbookActionItem(
+        var copilot = harness.Services.GetRequiredService<Backlog.Modules.Devbook.UI.DevbookCopilotCli>();
+        var item = new Backlog.Modules.Devbook.UI.DevbookActionItem(
             "Decision", "adr", ".arc42/adr/0001-decision.md", new Dictionary<string, string>(), Summary: null);
 
         await Assert.ThrowsAsync<Backlog.Infrastructure.Copilot.CopilotCliException>(

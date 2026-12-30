@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Markdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The sync verdict badges a Devbook pane hangs beside each chapter heading, with the

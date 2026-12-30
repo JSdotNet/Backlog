@@ -10,7 +10,7 @@ using Backlog.UI.Components.Devbook;
 using Backlog.UI.Components.Markdown;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// What a repository's default branch still writes into its Markdown that Backlog keeps

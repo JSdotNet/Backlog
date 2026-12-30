@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Handlers;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// One change proposal under <c>openspec/changes/&lt;name&gt;/</c>, as the devbook

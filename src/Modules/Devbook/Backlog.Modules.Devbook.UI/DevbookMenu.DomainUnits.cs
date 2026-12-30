@@ -1,4 +1,4 @@
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// A bounded context listed by unit, as the Domain view reads it (local ADR 0090 §4): the

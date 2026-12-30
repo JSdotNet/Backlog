@@ -393,7 +393,7 @@ public static partial class MauiProgram
         // And the one-time devbook import, on the same terms: it reads each repository's
         // default branch once into the two stores above, and a worker nobody resolves
         // imports nothing.
-        _ = app.Services.GetRequiredService<Backlog.Desktop.UI.Devbook.DevbookImportWorker>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Devbook.UI.DevbookImportWorker>();
 
         // And the notification exchange's loop (local ADR 0039), on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker>();

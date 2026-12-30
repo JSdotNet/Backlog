@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Reads an arc42 chapter into the panel's model: the blocks, every heading with the

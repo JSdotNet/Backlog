@@ -1,4 +1,4 @@
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>Which side of the focus the Dependencies view shows.</summary>
 public enum TechnologyDirection

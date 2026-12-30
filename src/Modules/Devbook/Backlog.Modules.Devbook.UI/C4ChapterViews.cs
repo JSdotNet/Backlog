@@ -5,7 +5,7 @@ using Backlog.UI.Components.Markdown;
 using DevbookC4Graph = Backlog.Modules.Devbook.Storage.Building.DevbookC4Graph;
 using DevbookMarkdown = Backlog.Modules.Devbook.Chapters.DevbookMarkdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// One C4 view drawn inside the arc42 chapter that documents it, under the section

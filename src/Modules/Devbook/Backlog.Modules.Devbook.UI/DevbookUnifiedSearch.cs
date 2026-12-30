@@ -3,7 +3,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// One question asked of the Brain and every configured repository's devbook at

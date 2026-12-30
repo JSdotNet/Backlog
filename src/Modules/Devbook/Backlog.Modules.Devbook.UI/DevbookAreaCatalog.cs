@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.Infrastructure.GitHub;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 public static class DevbookAreaCatalog
 {

@@ -9,7 +9,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Handlers;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 public sealed class Arc42DevbookStore : IDisposable
 {
