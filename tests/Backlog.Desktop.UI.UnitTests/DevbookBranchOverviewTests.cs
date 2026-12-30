@@ -1,6 +1,6 @@
-using Backlog.Desktop.UI.Devbook;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.UI;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;

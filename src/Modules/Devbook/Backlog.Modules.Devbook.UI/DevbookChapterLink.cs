@@ -1,7 +1,7 @@
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Where a knowledge reference points, said in the terms the pane selects with: a

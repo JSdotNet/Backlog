@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The four corners of the Complexity scatter

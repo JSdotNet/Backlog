@@ -2,7 +2,7 @@ using System.Globalization;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Markdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Between the annotation store and the read view: a stored remark as the

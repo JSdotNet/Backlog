@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
 using Bunit;

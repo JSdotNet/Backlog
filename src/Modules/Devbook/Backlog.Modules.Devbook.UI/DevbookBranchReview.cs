@@ -5,7 +5,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Compare;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Reviews the branch the Devbook pane reads: everything it changed against the

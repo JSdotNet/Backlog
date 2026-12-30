@@ -1,7 +1,7 @@
 using Backlog.SharedKernel.C4;
 using Backlog.UI.Components.Diagrams.C4;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>One arc42 chapter, or a building block's own file, on the architecture surface's chapter list, with
 /// the counts its badges carry.</summary>

@@ -7,7 +7,7 @@ using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 using Backlog.UI.Components.Markdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>Where a Proof fold's run was read from, as its source line says.</summary>
 public enum DevbookProofSource

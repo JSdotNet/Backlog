@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>One configured repository's instruction documents, as the
 /// instructions screens show them: the listing

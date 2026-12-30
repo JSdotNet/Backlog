@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>The log line a folder change that failed to re-read writes. Here rather
 /// than in the markup because the logging source generator does not see the code

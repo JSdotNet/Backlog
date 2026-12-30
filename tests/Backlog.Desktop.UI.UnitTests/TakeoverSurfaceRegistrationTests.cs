@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Insights.Contracts;

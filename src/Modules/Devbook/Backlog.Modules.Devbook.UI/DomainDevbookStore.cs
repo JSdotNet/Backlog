@@ -8,7 +8,7 @@ using Backlog.UI.Components.Devbook;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 public sealed class DomainDevbookStore : IDisposable
 {

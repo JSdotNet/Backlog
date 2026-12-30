@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;

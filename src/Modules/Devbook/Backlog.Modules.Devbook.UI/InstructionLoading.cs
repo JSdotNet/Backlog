@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 using Backlog.SharedKernel.Markdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// How much of a host's attention one instruction file gets. Ordinal, and the

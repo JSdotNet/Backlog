@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.Desktop.UI.AppUpdate;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.UI.Components;

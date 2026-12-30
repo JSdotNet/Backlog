@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.UI.Components.Diagrams;
 
 namespace Backlog.Desktop.UI.UnitTests;

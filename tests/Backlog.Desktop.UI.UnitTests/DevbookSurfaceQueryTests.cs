@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 

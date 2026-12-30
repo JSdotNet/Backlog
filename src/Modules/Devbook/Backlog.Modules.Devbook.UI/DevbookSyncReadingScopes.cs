@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The screen's half of <see cref="DevbookSyncReading"/>: the one member that builds a UI type,

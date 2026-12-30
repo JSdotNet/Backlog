@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Every branch of a repository, what each changes in the devbook against the default

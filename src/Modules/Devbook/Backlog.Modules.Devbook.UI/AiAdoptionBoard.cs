@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The AI model read into the adoption board, as <c>devbook-ai.md</c> ("The loop

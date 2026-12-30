@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>What the Domain view read for a Features or Requirements page: the
 /// file the menu row names, every file of its context a reference may land in,

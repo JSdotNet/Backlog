@@ -1,7 +1,7 @@
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Markdown;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The remark writes the Domain view's As written reading and its unit pages' cards

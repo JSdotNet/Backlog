@@ -80,7 +80,7 @@
     <Using Include="Backlog.Infrastructure.FileSystem" />
     <Using Include="Backlog.Modules.Inbox.UI" />
     <Using Include="Backlog.Modules.Work.UI.Tasks" />
-    <Using Include="Backlog.Desktop.UI.Devbook" />
+    <Using Include="Backlog.Modules.Devbook.UI" />
     <Using Include="Backlog.Desktop.UI.Shell" />
     <!-- The self-update port and its result types moved out of the Shell folder
          into AppUpdate/ and took their namespace with them. The settings screen

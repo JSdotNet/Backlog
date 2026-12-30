@@ -2,7 +2,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Where a repository's devbook sections live as repository-relative folders, and

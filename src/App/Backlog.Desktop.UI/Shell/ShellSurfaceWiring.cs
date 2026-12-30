@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Capture.Contracts;

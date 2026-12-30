@@ -1,7 +1,7 @@
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The region of a brain a Lobes atlas node is drawn in

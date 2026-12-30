@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IDevbookFolderFinder folders, IFolderEditorLauncher launcher)
 {

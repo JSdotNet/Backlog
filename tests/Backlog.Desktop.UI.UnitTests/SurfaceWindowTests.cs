@@ -829,7 +829,7 @@ public sealed class SurfaceWindowTests
     {
         using var host = await CreateHostAsync(canRemember: true);
         host.Pane.Context.Services.AddSingleton(new ShellSurface(
-            "demo-keys", "Demo", ShellSurfaceGroup.Takeover, 60, typeof(BetaSurface), QueryKeys: Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.Keys));
+            "demo-keys", "Demo", ShellSurfaceGroup.Takeover, 60, typeof(BetaSurface), QueryKeys: Backlog.Modules.Devbook.UI.DevbookDemoSurfaceQuery.Keys));
         var window = host.Render("demo-keys", "?repo=backlog&page=tasks%2Ffeatures.md&demo=features.demo.html&place=inbox");
         var opened = host.Windows.LastShowing;
         Assert.Equal("demo-keys", opened?.SurfaceId);
@@ -837,7 +837,7 @@ public sealed class SurfaceWindowTests
         window.FindAll("[data-testid='surface-window-scope-option']")[1].Click();
 
         Assert.Equal(opened, host.Windows.LastShowing);
-        Assert.DoesNotContain(Backlog.Desktop.UI.Devbook.DevbookSurfaceQuery.Scope, Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.Keys);
+        Assert.DoesNotContain(Backlog.Modules.Devbook.UI.DevbookSurfaceQuery.Scope, Backlog.Modules.Devbook.UI.DevbookDemoSurfaceQuery.Keys);
     }
 
     /// <summary>Show in main window keeps its name when a narrow window hides its words:

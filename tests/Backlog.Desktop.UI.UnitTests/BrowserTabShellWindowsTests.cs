@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
-using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;

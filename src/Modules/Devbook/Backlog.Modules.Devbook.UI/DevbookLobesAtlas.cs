@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Diagrams;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Turns the Lobes read model into what the atlas draws

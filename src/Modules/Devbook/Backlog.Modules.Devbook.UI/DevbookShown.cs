@@ -1,4 +1,4 @@
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>What opens the Devbook again on what a pane shows now. Both null when nothing
 /// does.</summary>

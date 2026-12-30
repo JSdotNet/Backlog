@@ -1,6 +1,6 @@
 using Backlog.SharedKernel;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The query keys the Devbook surface accepts (local ADR 0098 §9), and how a

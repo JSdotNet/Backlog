@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Desktop.UI.Devbook.Extensions;
+namespace Backlog.Modules.Devbook.UI.Extensions;
 
 /// <summary>
 /// Puts the Lobes atlas in the shell as a takeover-group <see cref="ShellSurface"/>

@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The use cases a Devbook pane sends (local ADR 0085 §6): each handler as the host composed it,

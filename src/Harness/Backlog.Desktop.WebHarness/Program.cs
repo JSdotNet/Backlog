@@ -299,7 +299,7 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvent
 
 // And the one-time devbook import, on the same terms and for the same reason the
 // desktop head resolves it.
-_ = app.Services.GetRequiredService<Backlog.Desktop.UI.Devbook.DevbookImportWorker>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Devbook.UI.DevbookImportWorker>();
 
 // And the notification exchange's loop (local ADR 0039), on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker>();

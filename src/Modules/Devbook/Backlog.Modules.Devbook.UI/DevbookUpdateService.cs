@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Answers "is this knowledge the latest version?" and, when it is not, brings it up

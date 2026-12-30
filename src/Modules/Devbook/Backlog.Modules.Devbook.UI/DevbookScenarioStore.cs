@@ -7,7 +7,7 @@ using Backlog.UI.Components.Devbook;
 using Microsoft.AspNetCore.Components;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The journeys of one repository's domain area, each with its last run and the state

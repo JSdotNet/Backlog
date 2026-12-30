@@ -1,7 +1,7 @@
 using Backlog.SharedKernel.C4;
 using Backlog.UI.Components.Diagrams;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Where the Domain view reads its context map from. Since devbook contract 39 the C4

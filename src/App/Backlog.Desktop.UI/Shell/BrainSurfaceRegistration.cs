@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

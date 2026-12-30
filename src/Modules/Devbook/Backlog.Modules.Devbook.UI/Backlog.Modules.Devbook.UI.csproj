@@ -21,23 +21,6 @@
     the pane links devbook-pane.css after the library's components.css, then
     devbook.css and brain.css, before the shell's app.css.
   -->
-  <PropertyGroup>
-    <!--
-      The root namespace deliberately does not match the project name, and must
-      not be "tidied" to match it. The Razor generator emits a component's
-      @using directives *inside* the component's namespace and without a
-      global:: prefix, so any namespace carrying a second "Backlog" segment
-      shadows the repository root — inside Backlog.Modules.Work.UI, for
-      instance, a bare "@using Backlog.UI.Components.Markdown" would resolve
-      against Backlog.Modules.Work and fail with CS0234, which is why Work.UI
-      writes every Backlog import as global::. This project keeps its original
-      namespace instead, for that reason and because keeping the
-      published namespace meant the move here changed no using, @using or
-      namespace line anywhere.
-    -->
-    <RootNamespace>Backlog.Desktop.UI.Devbook</RootNamespace>
-  </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <PackageReference Include="Microsoft.Extensions.Http" />

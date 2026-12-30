@@ -271,20 +271,13 @@ The shell's `_Imports.razor` deliberately imports none of the contexts: each
 module UI project carries its own, so a component can only reach into another
 context by saying so in writing.
 
-The Devbook project keeps its original root namespace — `Backlog.Desktop.UI.Devbook`
-— set explicitly in its `.csproj` and deliberately not matching the project name.
-The Razor generator emits a component's `@using` directives *inside* the
-component's namespace and without a `global::` prefix, so a namespace carrying a
-second `Backlog` segment can shadow the repository root: under
-`Backlog.Modules.Work.UI`, a bare `@using Backlog.UI.Components.Markdown` would bind to
-`Backlog.Modules.Work` and fail with CS0234. The modules whose code was never in
-the shell to begin with (`Insights`, `DevPc`, `Sessions`) use their own
-`Backlog.Modules.<Context>.UI` namespaces, because there was no original namespace
-for them to keep. Inbox moved to `Backlog.Modules.Inbox.UI`, and Work's screens to
-`Backlog.Modules.Work.UI.Tasks` and `.Roadmap` when the task and plan screens merged into
-Work (local ADR 0085 §1); both write every `Backlog` import as
-`@using global::Backlog.…`, which is what makes the matching namespace safe.
-Devbook follows (issue #756).
+Every module UI project declares the namespace its project name says,
+`Backlog.Modules.<Context>.UI`, and its Razor files write every `Backlog` import as
+`@using global::Backlog.…`. The Razor generator emits a component's `@using`
+directives *inside* the component's namespace and without a `global::` prefix, so a
+bare `Backlog` can bind to `Backlog.Modules` and fail with CS0234; the prefix is what
+makes the matching namespace safe. `DesktopDomainBoundaryTests` holds every module UI
+to the prefix.
 
 Everything under `src/Harness/` is a development-time host. It ships nothing to a
 user; it exists so the shared Razor components can be started by the Aspire

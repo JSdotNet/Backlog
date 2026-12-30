@@ -1,5 +1,5 @@
-using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.UI;
 
 namespace Backlog.Desktop.UI.Shell;
 

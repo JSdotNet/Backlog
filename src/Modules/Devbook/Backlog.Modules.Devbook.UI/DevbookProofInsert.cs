@@ -5,7 +5,7 @@ using Backlog.UI.Components.Devbook;
 using Backlog.UI.Components.Markdown;
 using Microsoft.AspNetCore.Components;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The Proof fold a Devbook pane hangs under each rule chapter of the document it shows

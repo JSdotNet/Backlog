@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Devbook;
+using Backlog.Modules.Devbook.UI;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Layout;
 using Bunit;

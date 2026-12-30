@@ -1,7 +1,7 @@
-using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Devbook;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.Extensions;
+using Backlog.Modules.Devbook.UI;
 
 using Microsoft.Extensions.DependencyInjection;
 

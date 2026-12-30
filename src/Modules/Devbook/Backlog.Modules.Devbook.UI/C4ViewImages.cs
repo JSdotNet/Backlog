@@ -4,7 +4,7 @@ using Backlog.UI.Components.Diagrams.C4;
 
 using Microsoft.AspNetCore.Components;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The image source the architecture panel cascades to its chapters: an embed

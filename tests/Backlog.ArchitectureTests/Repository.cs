@@ -265,9 +265,7 @@ internal static class Repository
     /// <summary>
     /// The namespace a project's types are declared in: its <c>RootNamespace</c>
     /// when it sets one, else its own name, which is what MSBuild falls back to.
-    /// The desktop's first three contexts kept <c>Backlog.Desktop.UI.*</c> when
-    /// they moved into module projects and the later ones did not, so a rule
-    /// about a project's namespace asks the project rather than assuming.
+    /// A rule about a project's namespace asks the project rather than assuming.
     /// </summary>
     public static string RootNamespaceOf(FileInfo project)
     {

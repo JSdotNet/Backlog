@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The three-dot comparisons GitHub drew this session, shared by the branch overview

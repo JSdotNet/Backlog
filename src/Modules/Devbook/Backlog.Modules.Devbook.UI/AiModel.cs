@@ -2,7 +2,7 @@ using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// The AI adoption record read as the delivery-path model the adoption, cohesion

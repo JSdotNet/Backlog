@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Changes;
-using Backlog.Desktop.UI.Devbook;
-using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Modules.Devbook.UI;
+using Backlog.Modules.Devbook.UI.Extensions;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
@@ -919,7 +919,7 @@ public static partial class DesktopCompositionRegistration
         {
             var settings = sp.GetRequiredService<GitHubSettingsStore>();
 
-            return new Backlog.Desktop.UI.Devbook.DevbookImportWorker(
+            return new Backlog.Modules.Devbook.UI.DevbookImportWorker(
                 () => settings.Current.Repositories,
                 sp.GetRequiredService<IDevbookFolderSource>(),
                 sp.GetRequiredService<IDevbookSnapshotCache>(),
@@ -928,7 +928,7 @@ public static partial class DesktopCompositionRegistration
                 sp.GetRequiredService<IDevbookSubjectStateStore>(),
                 sp.GetRequiredService<IDevbookAnnotationStore>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System,
-                sp.GetService<ILogger<Backlog.Desktop.UI.Devbook.DevbookImportWorker>>());
+                sp.GetService<ILogger<Backlog.Modules.Devbook.UI.DevbookImportWorker>>());
         });
 
         AddRepositoryAliasFollowing(services);

@@ -185,13 +185,13 @@
     /// <summary>This page's say over a link that would leave it.</summary>
     private IDisposable? _leaving;
 
-    private Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests? _devbook;
+    private Backlog.Modules.Devbook.UI.DevbookSurfaceRequests? _devbook;
 
     /// <summary>What the Devbook last said it shows; null until it has settled, and again once
     /// this window was asked for something else.</summary>
     /// <remarks>Never written to <see cref="_query"/>: a new query is a new press, which would open
     /// the chapter again.</remarks>
-    private Backlog.Desktop.UI.Devbook.DevbookShown? _shown;
+    private Backlog.Modules.Devbook.UI.DevbookShown? _shown;
 
     private string Title => _surface?.Title ?? "Not available";
 
@@ -235,7 +235,7 @@
         _features = Services.GetService<IAppFeatureSettings>();
         if (_features is not null) _features.Changed += HandleFeaturesChanged;
         Navigator.ShowRequested += HandleShowRequested;
-        _devbook = Services.GetService<Backlog.Desktop.UI.Devbook.DevbookSurfaceRequests>();
+        _devbook = Services.GetService<Backlog.Modules.Devbook.UI.DevbookSurfaceRequests>();
         if (_devbook is not null) _devbook.Shown += HandleShown;
         if (_state is not null)
         {
@@ -379,7 +379,7 @@
         if (_surface is { } surface) _windows?.ReportShowing(WindowKey ?? string.Empty, surface.Id, ShownQuery());
     }
 
-    private void HandleShown(Backlog.Desktop.UI.Devbook.DevbookShown shown)
+    private void HandleShown(Backlog.Modules.Devbook.UI.DevbookShown shown)
     {
         _shown = shown;
         ReportShowing();

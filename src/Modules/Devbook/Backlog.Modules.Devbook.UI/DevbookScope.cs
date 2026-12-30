@@ -3,7 +3,7 @@ using Backlog.SharedKernel;
 using Backlog.Infrastructure.GitHub;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Desktop.UI.Devbook;
+namespace Backlog.Modules.Devbook.UI;
 
 /// <summary>
 /// Answers "what knowledge is there to read for this scope?" from a repository
