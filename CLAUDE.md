@@ -124,10 +124,13 @@ the real `Backlog` workspace instead of `Backlog.Debug`. CI builds Release. The 
 the MAUI heads, which need the MAUI workloads (NETSDK1147 without them); CI's `app-heads` job
 builds them.
 
-An agent isolated in its own worktree has a Bash command refused when Claude Code cannot verify
-that it stays there. Give each git command its own call with literal arguments — no shell
-variable, `$(…)` or loop around it — and write a script with the Write tool to the scratchpad,
-then run it by path, rather than in a heredoc.
+Wait for a run you started in one call, since every look rereads the whole context: run it in the
+foreground with the Bash `timeout` at 600000, or, when it is already in the background and you
+cannot end the turn on it, in one loop that breaks on the run's last line and gives up after nine
+minutes.
+
+An agent isolated in its own worktree is refused a git command that runs in another checkout: read
+another branch from its own worktree with `git show <ref>:<path>`.
 
 ## Devbook
 
@@ -139,6 +142,10 @@ writes nothing, and `.github/workflows/devbook-meta.yml` runs it in CI:
 ```powershell
 node .devbook/_tools/devbook-meta/build.mjs --check
 ```
+
+A clean tree still prints over 4,000 advisory lines (local TDR 0003), and an error can sit among
+them, out of reach of a `tail`. Read it once, through `2>&1 | grep -vE '\[(warning|info)\]'`: what
+is left is about thirty lines, and an `[error]` line is a failure.
 
 Never hand-edit `.devbook/_tools/`, the `AGENTS.md` markers, the `devbook-*` rule trios
 (`devbook:update` owns them), or anything under `_meta/`. The reading order is derived —
