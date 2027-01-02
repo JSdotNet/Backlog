@@ -143,6 +143,10 @@ writes nothing, and `.github/workflows/devbook-meta.yml` runs it in CI:
 node .devbook/_tools/devbook-meta/build.mjs --check
 ```
 
+A clean tree still prints over 4,000 advisory lines (local TDR 0003), and an error can sit among
+them, out of reach of a `tail`. Read it once, through `2>&1 | grep -vE '\[(warning|info)\]'`: what
+is left is about thirty lines, and an `[error]` line is a failure.
+
 Never hand-edit `.devbook/_tools/`, the `AGENTS.md` markers, the `devbook-*` rule trios
 (`devbook:update` owns them), or anything under `_meta/`. The reading order is derived —
 `index: root`, the folder's convention root, then filename numbers; there is no
