@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it",
+  "signature": "d61f1f1f",
+  "ranAt": "2027-01-02T10:52:07.363Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The Brain asks for a folder on first use",
+      "anchor": "the-brain-asks-for-a-folder-on-first-use",
+      "outcome": "passed",
+      "durationMs": 2170
+    },
+    {
+      "title": "Create conventions scaffolds the folder",
+      "anchor": "create-conventions-scaffolds-the-folder",
+      "outcome": "passed",
+      "durationMs": 2196
+    },
+    {
+      "title": "A capture filed To Brain is a note in the inbox area",
+      "anchor": "a-capture-filed-to-brain-is-a-note-in-the-inbox-area",
+      "outcome": "passed",
+      "durationMs": 1726
+    },
+    {
+      "title": "A repo link opens the repository chapter",
+      "anchor": "a-repo-link-opens-the-repository-chapter",
+      "outcome": "passed",
+      "durationMs": 4198
+    },
+    {
+      "title": "The Brain window stays on its note",
+      "anchor": "the-brain-window-stays-on-its-note",
+      "outcome": "passed",
+      "durationMs": 42
+    }
+  ],
+  "shots": {
+    "brain-asks-for-folder": {
+      "file": "brain-asks-for-folder.png",
+      "part": "the-brain-asks-for-a-folder-on-first-use",
+      "ranAt": "2027-01-02T10:52:07.363Z",
+      "signature": "d61f1f1f"
+    },
+    "conventions-created": {
+      "file": "conventions-created.png",
+      "part": "create-conventions-scaffolds-the-folder",
+      "ranAt": "2027-01-02T10:52:07.363Z",
+      "signature": "d61f1f1f"
+    },
+    "filed-to-brain": {
+      "file": "filed-to-brain.png",
+      "part": "a-capture-filed-to-brain-is-a-note-in-the-inbox-area",
+      "ranAt": "2027-01-02T10:52:07.363Z",
+      "signature": "d61f1f1f"
+    },
+    "repo-link-opened": {
+      "file": "repo-link-opened.png",
+      "part": "a-repo-link-opens-the-repository-chapter",
+      "ranAt": "2027-01-02T10:52:07.363Z",
+      "signature": "d61f1f1f"
+    },
+    "brain-stayed": {
+      "file": "brain-stayed.png",
+      "part": "the-brain-window-stays-on-its-note",
+      "ranAt": "2027-01-02T10:52:07.363Z",
+      "signature": "d61f1f1f"
+    }
+  }
+}

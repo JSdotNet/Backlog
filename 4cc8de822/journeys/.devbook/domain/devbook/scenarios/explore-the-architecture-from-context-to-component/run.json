@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/devbook/scenarios.md#explore-the-architecture-from-context-to-component",
+  "signature": "58fe4701",
+  "ranAt": "2027-01-02T10:38:11.701Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The surface opens on the system context",
+      "anchor": "the-surface-opens-on-the-system-context",
+      "outcome": "passed",
+      "durationMs": 1063
+    },
+    {
+      "title": "Zooming in opens the containers",
+      "anchor": "zooming-in-opens-the-containers",
+      "outcome": "passed",
+      "durationMs": 258
+    },
+    {
+      "title": "A selected container names its components step",
+      "anchor": "a-selected-container-names-its-components-step",
+      "outcome": "passed",
+      "durationMs": 178
+    },
+    {
+      "title": "Enter opens the container's components",
+      "anchor": "enter-opens-the-containers-components",
+      "outcome": "passed",
+      "durationMs": 264
+    },
+    {
+      "title": "Zooming out keeps the container selected",
+      "anchor": "zooming-out-keeps-the-container-selected",
+      "outcome": "passed",
+      "durationMs": 189
+    }
+  ],
+  "shots": {
+    "system-context": {
+      "file": "system-context.png",
+      "part": "the-surface-opens-on-the-system-context",
+      "ranAt": "2027-01-02T10:38:11.701Z",
+      "signature": "58fe4701"
+    },
+    "containers": {
+      "file": "containers.png",
+      "part": "zooming-in-opens-the-containers",
+      "ranAt": "2027-01-02T10:38:11.701Z",
+      "signature": "58fe4701"
+    },
+    "container-selected": {
+      "file": "container-selected.png",
+      "part": "a-selected-container-names-its-components-step",
+      "ranAt": "2027-01-02T10:38:11.701Z",
+      "signature": "58fe4701"
+    },
+    "components": {
+      "file": "components.png",
+      "part": "enter-opens-the-containers-components",
+      "ranAt": "2027-01-02T10:38:11.701Z",
+      "signature": "58fe4701"
+    },
+    "zoomed-out": {
+      "file": "zoomed-out.png",
+      "part": "zooming-out-keeps-the-container-selected",
+      "ranAt": "2027-01-02T10:38:11.701Z",
+      "signature": "58fe4701"
+    }
+  }
+}

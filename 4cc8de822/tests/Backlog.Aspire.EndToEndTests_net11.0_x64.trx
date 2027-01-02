@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="15266452-de20-41fe-93ce-7ca614d0e1ef" name="runneradmin@runnervm8z2it 2027-01-02 11:06:03.9006045" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2027-01-02T11:06:03.2636542Z" queuing="2027-01-02T11:06:03.2636542Z" start="2027-01-02T11:06:03.2636542Z" finish="2027-01-02T11:06:03.9011915Z" />
+  <TestSettings name="default" id="469fa17a-3f65-4213-8fc7-76d66261551d">
+    <Deployment runDeploymentRoot="runneradmin_runnervm8z2it_2027-01-02_11_06_03.9006045" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="9f93b868-dadf-4363-b98e-aa9d4b8e7da6" testId="82326593-1d8f-29b3-de1e-518e70b9b305" testName="Backlog.Aspire.EndToEndTests.WorktreeLabelTests.Every_emulator_container_a_worktree_run_starts_carries_the_worktree_label" computerName="runnervm8z2it" duration="00:00:00.0000000" startTime="2027-01-02T11:06:03.4621229+00:00" endTime="2027-01-02T11:06:03.7241554+00:00" testType="13CDC9D9-DDB5-4fa4-A97D-D965CCFC6D4B" outcome="NotExecuted" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" relativeResultsDirectory="9f93b868-dadf-4363-b98e-aa9d4b8e7da6">
+      <Output>
+        <StdOut>Closed-box tests start the AppHost and Docker containers; set BACKLOG_E2E=1 to run them.</StdOut>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Backlog.Aspire.EndToEndTests.WorktreeLabelTests.Every_emulator_container_a_worktree_run_starts_carries_the_worktree_label" storage="d:\a\backlog\backlog\tests\backlog.aspire.endtoendtests\bin\release\net11.0\backlog.aspire.endtoendtests.dll" id="82326593-1d8f-29b3-de1e-518e70b9b305">
+      <Execution id="9f93b868-dadf-4363-b98e-aa9d4b8e7da6" />
+      <TestMethod codeBase="D:\a\Backlog\Backlog\tests\Backlog.Aspire.EndToEndTests\bin\Release\net11.0\Backlog.Aspire.EndToEndTests.dll" adapterTypeName="executor://30ea7c6e-dd24-4152-a360-1387158cd41d/4.0.4" className="Backlog.Aspire.EndToEndTests.WorktreeLabelTests" name="Every_emulator_container_a_worktree_run_starts_carries_the_worktree_label" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="82326593-1d8f-29b3-de1e-518e70b9b305" executionId="9f93b868-dadf-4363-b98e-aa9d4b8e7da6" testListId="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8C84FA94-04C1-424b-9868-57A2D4851A1D" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="0" passed="0" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="1" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+  </ResultSummary>
+</TestRun>
