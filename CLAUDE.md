@@ -129,10 +129,8 @@ foreground with the Bash `timeout` at 600000, or, when it is already in the back
 cannot end the turn on it, in one loop that breaks on the run's last line and gives up after nine
 minutes.
 
-An agent isolated in its own worktree has a Bash command refused when Claude Code cannot verify
-that it stays there. Give each git command its own call with literal arguments — no shell
-variable, `$(…)` or loop around it — and write a script with the Write tool to the scratchpad,
-then run it by path, rather than in a heredoc.
+An agent isolated in its own worktree is refused a git command that runs in another checkout: read
+another branch from its own worktree with `git show <ref>:<path>`.
 
 ## Devbook
 
